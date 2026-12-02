@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:sixam_mart_store/api/api_client.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/common/models/vat_tax_model.dart';
 import 'package:sixam_mart_store/features/addon/controllers/addon_controller.dart';
@@ -789,6 +790,7 @@ class StoreController extends GetxController implements GetxService {
   }
 
   Future<void> addItem(Item item, bool isAdd, {String? genericNameData}) async {
+    if (_isLoading) return;
     if(!_isItemThumbnailValid || !_isMetaImageValid || _rawImageValidList.contains(false)) {
       _showImageSizeError();
       return;
@@ -799,95 +801,120 @@ class StoreController extends GetxController implements GetxService {
     }
     _isLoading = true;
     update();
-    Map<String, String> fields = {};
-    if(!Get.find<SplashController>().getStoreModuleConfig().newVariation! && _variantTypeList!.isNotEmpty) {
-      List<int?> idList = [];
-      List<String?> nameList = [];
-      for (final attributeModel in _attributeList ?? <AttributeModel>[]) {
-        if(attributeModel.active) {
-          idList.add(attributeModel.attribute.id);
-          nameList.add(attributeModel.attribute.name);
-          final String variantString = attributeModel.variants
-              .map((variant) => variant.trim()).join(',');
+    try {
+      final CategoryController categoryController = Get.find<CategoryController>();
+      if (!categoryController.isMyCategoryReady && !categoryController.isMyCategoryLoading) {
+        await categoryController.getMyCategoryList();
+      }
+      if (!categoryController.isMyCategoryReady) {
+        showCustomSnackBar('try_again'.tr);
+        return;
+      }
+      if (categoryController.isMyCategoryFeatureEnabled &&
+          (categoryController.myCategories?.isNotEmpty ?? false) &&
+          item.storeCategoryId == null) {
+        showCustomSnackBar('select_my_category'.tr);
+        return;
+      }
+      Map<String, String> fields = {};
+      if(!Get.find<SplashController>().getStoreModuleConfig().newVariation! && _variantTypeList!.isNotEmpty) {
+        List<int?> idList = [];
+        List<String?> nameList = [];
+        for (final attributeModel in _attributeList ?? <AttributeModel>[]) {
+          if(attributeModel.active) {
+            idList.add(attributeModel.attribute.id);
+            nameList.add(attributeModel.attribute.name);
+            final String variantString = attributeModel.variants
+                .map((variant) => variant.trim()).join(',');
+            fields.addAll(<String, String>{
+              'choice_options_${attributeModel.attribute.id}':
+                  jsonEncode([variantString]),
+            });
+          }
+        }
+        fields.addAll(<String, String>{
+          'attribute_id': jsonEncode(idList),
+          'choice_no': jsonEncode(idList),
+          'choice': jsonEncode(nameList),
+        });
+        for(int index=0; index<_variantTypeList!.length; index++) {
+          final VariantTypeModel variant = _variantTypeList![index];
+          final String requestKey =
+              variationRequestKey(variant.variantType);
           fields.addAll(<String, String>{
-            'choice_options_${attributeModel.attribute.id}':
-                jsonEncode([variantString]),
+            'price_$requestKey':
+                variant.priceController.text.trim(),
+            'stock_$requestKey':
+                variant.stockController.text.trim().isEmpty
+                    ? '0'
+                    : variant.stockController.text.trim(),
           });
         }
-      }
-      fields.addAll(<String, String>{
-        'attribute_id': jsonEncode(idList),
-        'choice_no': jsonEncode(idList),
-        'choice': jsonEncode(nameList),
-      });
-      for(int index=0; index<_variantTypeList!.length; index++) {
-        final VariantTypeModel variant = _variantTypeList![index];
-        final String requestKey =
-            variationRequestKey(variant.variantType);
-        fields.addAll(<String, String>{
-          'price_$requestKey':
-              variant.priceController.text.trim(),
-          'stock_$requestKey':
-              variant.stockController.text.trim().isEmpty
-                  ? '0'
-                  : variant.stockController.text.trim(),
-        });
-      }
-      if(_isTechnicalStore) {
-        final String fallbackPrice =
-            _variantTypeList!.first.priceController.text.trim().isNotEmpty
-                ? _variantTypeList!.first.priceController.text.trim()
-                : (item.price?.toString() ?? '0');
+        if(_isTechnicalStore) {
+          final String fallbackPrice =
+              _variantTypeList!.first.priceController.text.trim().isNotEmpty
+                  ? _variantTypeList!.first.priceController.text.trim()
+                  : (item.price?.toString() ?? '0');
 
-        for(final VariationCombination combination
-            in buildVariationCombinations(_attributeList)) {
-          if(!combination.isBrandModelCompatible) {
-            final String requestKey =
-                variationRequestKey(combination.type);
-            fields.putIfAbsent(
-              'price_$requestKey',
-              () => fallbackPrice,
-            );
-            fields.putIfAbsent(
-              'stock_$requestKey',
-              () => '0',
-            );
+          for(final VariationCombination combination
+              in buildVariationCombinations(_attributeList)) {
+            if(!combination.isBrandModelCompatible) {
+              final String requestKey =
+                  variationRequestKey(combination.type);
+              fields.putIfAbsent(
+                'price_$requestKey',
+                () => fallbackPrice,
+              );
+              fields.putIfAbsent(
+                'stock_$requestKey',
+                () => '0',
+              );
+            }
           }
         }
       }
-    }
 
-    String tags = '';
-    for (var element in _tagList) {
-      tags = tags + (tags.isEmpty ? '' : ',') + element!.replaceAll(' ', '');
-    }
-
-    String nutrition = '';
-    String allergicIngredients = '';
-    if(Get.find<ProfileController>().profileModel!.stores![0].module!.moduleType == 'grocery' || Get.find<ProfileController>().profileModel!.stores![0].module!.moduleType == 'food') {
-      for (var index in _selectedNutritionList!) {
-        nutrition = nutrition + (nutrition.isEmpty ? '' : ',') + index!.replaceAll(' ', '');
+      String tags = '';
+      for (var element in _tagList) {
+        tags = tags + (tags.isEmpty ? '' : ',') + element!.replaceAll(' ', '');
       }
 
-      for (var index in _selectedAllergicIngredientsList!) {
-        allergicIngredients = allergicIngredients + (allergicIngredients.isEmpty ? '' : ',') + index!.replaceAll(' ', '');
+      String nutrition = '';
+      String allergicIngredients = '';
+      if(Get.find<ProfileController>().profileModel!.stores![0].module!.moduleType == 'grocery' || Get.find<ProfileController>().profileModel!.stores![0].module!.moduleType == 'food') {
+        for (var index in _selectedNutritionList!) {
+          nutrition = nutrition + (nutrition.isEmpty ? '' : ',') + index!.replaceAll(' ', '');
+        }
+
+        for (var index in _selectedAllergicIngredientsList!) {
+          allergicIngredients = allergicIngredients + (allergicIngredients.isEmpty ? '' : ',') + index!.replaceAll(' ', '');
+        }
       }
-    }
 
-    String genericName = '';
-    if(Get.find<ProfileController>().profileModel!.stores![0].module!.moduleType == 'pharmacy') {
-      genericName = genericNameData ?? '';
-    }
+      String genericName = '';
+      if(Get.find<ProfileController>().profileModel!.stores![0].module!.moduleType == 'pharmacy') {
+        genericName = genericNameData ?? '';
+      }
 
-    Response response = await storeServiceInterface.addItem(item, _pickedMetaImage, _rawLogo, _rawImages, _rawVideo, _videoLink?.trim(), !_toggleVideo, _removeSavedVideo, _savedImages, fields, isAdd, tags, nutrition, allergicIngredients, genericName,);
-    if(response.statusCode == 200) {
-      Get.offAll(() => const DashboardScreen(pageIndex: 2));
-      showCustomSnackBar(response.body['message'], isError: false);
-      _tagList.clear();
-      getItemList(offset: '1', type: 'all', search: '', categoryId: 0, willUpdate: false);
+      Response response = await storeServiceInterface.addItem(item, _pickedMetaImage, _rawLogo, _rawImages, _rawVideo, _videoLink?.trim(), !_toggleVideo, _removeSavedVideo, _savedImages, fields, isAdd, tags, nutrition, allergicIngredients, genericName,);
+      if(ApiClient.isSuccessCode(response.statusCode)) {
+        final dynamic message = response.body is Map ? response.body['message'] : null;
+        onItemSaved(message is String && message.trim().isNotEmpty
+            ? message
+            : (isAdd ? 'product_added_successfully' : 'product_updated_successfully').tr);
+        _tagList.clear();
+        getItemList(offset: '1', type: 'all', search: '', categoryId: 0, willUpdate: false);
+      }
+    } finally {
+      _isLoading = false;
+      update();
     }
-    _isLoading = false;
-    update();
+  }
+
+  @protected
+  void onItemSaved(String message) {
+    Get.offAll(() => const DashboardScreen(pageIndex: 2));
+    showCustomSnackBar(message, isError: false);
   }
 
   Future<void> deleteItem(int? itemID, {bool pendingItem = false}) async {

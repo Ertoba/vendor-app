@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sixam_mart_store/api/api_client.dart';
 import 'package:sixam_mart_store/features/category/domain/models/assignable_food_model.dart';
 import 'package:sixam_mart_store/features/category/domain/models/category_model.dart';
+import 'package:sixam_mart_store/features/category/domain/models/store_category_feature_disabled.dart';
 import 'package:sixam_mart_store/features/category/domain/repositories/category_repository_interface.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
@@ -54,9 +55,13 @@ class CategoryRepository implements CategoryRepositoryInterface {
       '${AppConstants.storeCategoryListUri}?limit=$limit&offset=$offset&search=$search',
       handleError: false,
     );
+    final dynamic errors = response.body is Map ? response.body['errors'] : null;
+    if (response.statusCode == 403 && errors is List &&
+        errors.any((error) => error is Map && error['code'] == 'disabled')) {
+      throw const StoreCategoryFeatureDisabled();
+    }
     if (response.statusCode == 200) {
       list = [];
-      final body = response.body;
       final Iterable items = response.dataList;
       for (final item in items) {
         list.add(CategoryModel.fromJson(item));

@@ -2,6 +2,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/features/category/domain/models/assignable_food_model.dart';
 import 'package:sixam_mart_store/features/category/domain/models/category_model.dart';
+import 'package:sixam_mart_store/features/category/domain/models/store_category_feature_disabled.dart';
 import 'package:sixam_mart_store/features/category/domain/services/category_service_interface.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
 import 'package:get/get.dart';
@@ -62,6 +63,11 @@ class CategoryController extends GetxController implements GetxService {
 
   bool _isMyCategoryFeatureEnabled = true;
   bool get isMyCategoryFeatureEnabled => _isMyCategoryFeatureEnabled;
+
+  bool _hasMyCategoryLoaded = false;
+  bool _hasMyCategoryLoadError = false;
+  bool get isMyCategoryReady =>
+      _hasMyCategoryLoaded && !_hasMyCategoryLoadError && !_isMyCategoryLoading;
 
   bool _isMainCategoryLoading = false;
   bool get isMainCategoryLoading => _isMainCategoryLoading;
@@ -144,6 +150,8 @@ class CategoryController extends GetxController implements GetxService {
   }
 
   Future<void> initCategoryData(Item? item) async {
+    _hasMyCategoryLoaded = false;
+    _hasMyCategoryLoadError = false;
     _subCategoryList = null;
     _selectedCategoryID = null;
     _selectedSubCategoryID = null;
@@ -331,15 +339,25 @@ class CategoryController extends GetxController implements GetxService {
   Future<void> getMyCategoryList({String search = ''}) async {
     _isMyCategoryLoading = true;
     update();
-    final List<CategoryModel>? list = await categoryServiceInterface.getMyCategoryList(search: search);
-    if (list != null) {
-      _myCategoryList = list;
-      _isMyCategoryFeatureEnabled = true;
-    } else {
+    try {
+      final List<CategoryModel>? list = await categoryServiceInterface.getMyCategoryList(search: search);
+      _hasMyCategoryLoadError = list == null;
+      if (list != null) {
+        _myCategoryList = list;
+        _isMyCategoryFeatureEnabled = true;
+        _hasMyCategoryLoaded = true;
+      }
+    } on StoreCategoryFeatureDisabled {
+      _myCategoryList = [];
       _isMyCategoryFeatureEnabled = false;
+      _hasMyCategoryLoaded = true;
+      _hasMyCategoryLoadError = false;
+    } catch (_) {
+      _hasMyCategoryLoadError = true;
+    } finally {
+      _isMyCategoryLoading = false;
+      update();
     }
-    _isMyCategoryLoading = false;
-    update();
   }
 
   Future<CategoryModel?> fetchCategoryById(int id) async {

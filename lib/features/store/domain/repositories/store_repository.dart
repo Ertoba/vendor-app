@@ -18,7 +18,6 @@ import 'package:sixam_mart_store/features/store/domain/models/suitable_tag_model
 import 'package:sixam_mart_store/features/store/domain/models/unit_model.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
 import 'package:get/get.dart';
-import 'package:sixam_mart_store/features/category/controllers/category_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/repositories/store_repository_interface.dart';
 
 class StoreRepository implements StoreRepositoryInterface {
@@ -222,8 +221,7 @@ class StoreRepository implements StoreRepositoryInterface {
     if(item.categoryIds!.length > 1) {
       fields.addAll(<String, String> {'sub_category_id': item.categoryIds![1].id!});
     }
-    final CategoryController categoryController = Get.find<CategoryController>();
-    if(categoryController.isMyCategoryFeatureEnabled && (categoryController.myCategories?.isNotEmpty ?? false) && item.storeCategoryId != null) {
+    if(item.storeCategoryId != null) {
       fields.addAll(<String, String> {'store_category_id': item.storeCategoryId.toString()});
     }
     if(!isAdd) {
