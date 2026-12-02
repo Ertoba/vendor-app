@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 import 'package:sixam_mart_store/api/api_client.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/common/models/vat_tax_model.dart';
@@ -802,6 +801,9 @@ class StoreController extends GetxController implements GetxService {
     _isLoading = true;
     update();
     try {
+      if (item.storeCategoryId != null && item.storeCategoryId! <= 0) {
+        item.storeCategoryId = null;
+      }
       final CategoryController categoryController = Get.find<CategoryController>();
       if (!categoryController.isMyCategoryReady && !categoryController.isMyCategoryLoading) {
         await categoryController.getMyCategoryList();
@@ -1775,13 +1777,8 @@ class StoreController extends GetxController implements GetxService {
 
       setVeg(otherData.generalData?.data?.productType == 'veg', true);
 
-      if(Get.find<SplashController>().configModel!.systemTaxType == 'product_wise'){
-        if(_vatTaxList != null && _vatTaxList!.isNotEmpty) {
-          int randomIndex = Random().nextInt(_vatTaxList!.length);
-          VatTaxModel randomVatTax = _vatTaxList![randomIndex];
-          setSelectedVatTax(randomVatTax.name, randomVatTax.id, randomVatTax.taxRate);
-        }
-      }
+      // Preserve explicit/default tax selections; AI must not choose a random
+      // tax rate or replace the vendor's existing fiscal configuration.
 
       if(otherData.generalData?.data?.addonsIds != null && otherData.generalData!.data!.addonsIds!.isNotEmpty) {
         _selectedAddons = [];
@@ -1801,7 +1798,8 @@ class StoreController extends GetxController implements GetxService {
       priceController?.text = priceData?.unitPrice.toString() ?? '0';
       setDiscountTypeIndex(priceData?.discountType == 'amount' ? 1 : 0, true);
       discountController?.text = priceData?.discountAmount.toString() ?? '0';
-      stockController?.text = priceData?.totalStock.toString() ?? '0';
+      // Inventory is measured by the vendor, never inferred by a language model.
+      // Preserve both existing quantities and an empty field requiring manual entry.
       maxOrderQuantityController?.text = (priceData?.maxOrderQuantity ?? priceData?.minimumOrderQuantity ?? 0).toString();
 
       ///Tags

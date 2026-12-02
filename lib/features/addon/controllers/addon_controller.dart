@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:sixam_mart_store/features/addon/models/addon_category_model.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
@@ -15,6 +16,9 @@ class AddonController extends GetxController implements GetxService {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+  bool _addonLoadFailed = false;
+  bool get addonLoadFailed => _addonLoadFailed;
+
   List<AddonCategoryModel>? _addonCategoryList;
   List<AddonCategoryModel>? get addonCategoryList => _addonCategoryList;
 
@@ -25,54 +29,60 @@ class AddonController extends GetxController implements GetxService {
   int? get addonCategoryId => _addonCategoryId;
 
   Future<List<int?>> getAddonList() async {
-    List<AddOns>? addonList = await addonServiceInterface.getAddonList();
-    List<int?> addonsIds = [];
-    if(addonList != null) {
-      _addonList = [];
-      _addonList!.addAll(addonList);
-      addonsIds.addAll(addonServiceInterface.prepareAddonIds(addonList));
-    }
+    _addonLoadFailed = false;
     update();
-    return addonsIds;
+    try {
+      final List<AddOns>? addonList = await addonServiceInterface.getAddonList();
+      _addonLoadFailed = addonList == null;
+      if(addonList != null) {
+        _addonList = addonList;
+        return addonServiceInterface.prepareAddonIds(addonList);
+      }
+    } catch (_) {
+      _addonLoadFailed = true;
+    } finally {
+      update();
+    }
+    return <int?>[];
   }
 
   Future<void> addAddon(AddOns addonModel) async {
-    _isLoading = true;
-    update();
-    bool isSuccess = await addonServiceInterface.addAddon(addonModel);
-    if(isSuccess) {
-      Get.back();
-      showCustomSnackBar('addon_added_successfully'.tr, isError: false);
-      getAddonList();
-    }
-    _isLoading = false;
-    update();
+    await _saveAddon(() => addonServiceInterface.addAddon(addonModel), 'addon_added_successfully');
   }
 
   Future<void> updateAddon(AddOns addonModel) async {
-    _isLoading = true;
-    update();
-    bool isSuccess = await addonServiceInterface.updateAddon(addonModel);
-    if(isSuccess) {
-      Get.back();
-      showCustomSnackBar('addon_updated_successfully'.tr, isError: false);
-      getAddonList();
-    }
-    _isLoading = false;
-    update();
+    await _saveAddon(() => addonServiceInterface.updateAddon(addonModel), 'addon_updated_successfully');
   }
 
   Future<void> deleteAddon(int? addonID) async {
+    await _saveAddon(() => addonServiceInterface.deleteAddon(addonID), 'addon_removed_successfully');
+  }
+
+  Future<void> _saveAddon(Future<bool> Function() request, String successKey) async {
+    if (_isLoading) return;
     _isLoading = true;
     update();
-    bool isSuccess = await addonServiceInterface.deleteAddon(addonID);
-    if(isSuccess) {
-      Get.back();
-      showCustomSnackBar('addon_removed_successfully'.tr, isError: false);
-      getAddonList();
+    try {
+      final bool isSuccess = await request();
+      if(isSuccess) {
+        onAddonSaved(successKey.tr);
+        unawaited(getAddonList());
+      }
+    } catch (_) {
+      onAddonError();
+    } finally {
+      _isLoading = false;
+      update();
     }
-    _isLoading = false;
-    update();
+  }
+
+  void onAddonSaved(String message) {
+    Get.back();
+    showCustomSnackBar(message, isError: false);
+  }
+
+  void onAddonError() {
+    showCustomSnackBar('request_failed'.tr);
   }
 
   Future<void> getAddonCategoryList() async {

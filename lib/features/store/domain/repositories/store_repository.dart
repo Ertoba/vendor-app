@@ -221,7 +221,7 @@ class StoreRepository implements StoreRepositoryInterface {
     if(item.categoryIds!.length > 1) {
       fields.addAll(<String, String> {'sub_category_id': item.categoryIds![1].id!});
     }
-    if(item.storeCategoryId != null) {
+    if(item.storeCategoryId != null && item.storeCategoryId! > 0) {
       fields.addAll(<String, String> {'store_category_id': item.storeCategoryId.toString()});
     }
     if(!isAdd) {

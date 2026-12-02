@@ -27,7 +27,7 @@ class AddonRepository implements AddonRepositoryInterface<AddOns> {
     }
 
     Response response = await apiClient.postData(AppConstants.addAddonUri, body);
-    return (response.statusCode == 200);
+    return ApiClient.isSuccessCode(response.statusCode);
   }
 
   @override
@@ -47,13 +47,13 @@ class AddonRepository implements AddonRepositoryInterface<AddOns> {
     }
 
     Response response = await apiClient.putData(AppConstants.updateAddonUri, body);
-    return (response.statusCode == 200);
+    return ApiClient.isSuccessCode(response.statusCode);
   }
 
   @override
   Future<bool> delete(int? id) async {
     Response response = await apiClient.deleteData('${AppConstants.deleteAddonUri}?id=$id');
-    return (response.statusCode == 200);
+    return ApiClient.isSuccessCode(response.statusCode);
   }
 
   @override

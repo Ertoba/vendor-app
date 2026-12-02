@@ -6,6 +6,11 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sixam_mart_store/api/api_client.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart' as config;
+import 'package:sixam_mart_store/common/models/vat_tax_model.dart';
+import 'package:sixam_mart_store/features/ai/controllers/ai_controller.dart';
+import 'package:sixam_mart_store/features/ai/domain/models/other_data_model.dart';
+import 'package:sixam_mart_store/features/ai/domain/repositories/ai_repository.dart';
+import 'package:sixam_mart_store/features/ai/domain/services/ai_service_interface.dart';
 import 'package:sixam_mart_store/features/category/controllers/category_controller.dart';
 import 'package:sixam_mart_store/features/category/domain/models/category_model.dart';
 import 'package:sixam_mart_store/features/category/domain/models/store_category_feature_disabled.dart';
@@ -38,12 +43,19 @@ class _ProfileController extends ProfileController {
 
   @override
   profile.ProfileModel get profileModel => profile.ProfileModel(
-    stores: [profile.Store(module: profile.Module(moduleType: 'parcel'))],
+    id: 7,
+    stores: [
+      profile.Store(
+        id: 20,
+        module: profile.Module(id: 5, moduleType: 'parcel'),
+      ),
+    ],
   );
 }
 
 class _SplashController extends SplashController {
   _SplashController() : super(splashServiceInterface: _UnusedSplashService());
+  String taxType = 'store_wise';
 
   @override
   config.Module getStoreModuleConfig() => config.Module(newVariation: true);
@@ -57,7 +69,7 @@ class _SplashController extends SplashController {
         itemAvailableTime: false,
       ),
     ),
-    systemTaxType: 'store_wise',
+    systemTaxType: taxType,
   );
 }
 
@@ -74,6 +86,12 @@ class _CategoryService implements CategoryServiceInterface {
   }
 
   @override
+  Future<List<CategoryModel>?> getSubCategoryList(
+    int? parentID, {
+    bool isRestaurantWise = false,
+  }) async => [];
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -86,6 +104,11 @@ class _StoreService implements StoreServiceInterface {
   Completer<Response>? pending;
   int saveCalls = 0;
   int refreshCalls = 0;
+
+  @override
+  Future<List<VatTaxModel>?> getVatTaxList() async => [
+    VatTaxModel(id: 1, name: 'Fixture tax', taxRate: 18),
+  ];
 
   @override
   Future<ItemModel?> getItemList({
@@ -107,6 +130,37 @@ class _StoreService implements StoreServiceInterface {
     }
     return super.noSuchMethod(invocation);
   }
+}
+
+class _AiService implements AiServiceInterface {
+  String? requestedStoreId;
+
+  @override
+  Future<OtherDataModel?> generateOtherData({
+    required String title,
+    required String description,
+    required String storeId,
+    required String moduleType,
+    required String generateFrom,
+    required int moduleId,
+  }) async {
+    requestedStoreId = storeId;
+    return OtherDataModel(
+      generalData: GeneralData(
+        data: Data(
+          categoryId: 3,
+          nutrition: [],
+          allergy: [],
+          searchTags: [],
+          productType: 'veg',
+        ),
+      ),
+      priceData: PriceData(unitPrice: 10, discountAmount: 0, totalStock: 500),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _StoreController extends StoreController {
@@ -385,6 +439,88 @@ void main() {
         '',
       );
       expect(api.postedFields?['store_category_id'], '7');
+    },
+  );
+
+  for (final dynamic legacyId in [null, 0, '0', -1]) {
+    test(
+      'unassigned category $legacyId stays absent instead of invalid ID zero',
+      () {
+        final item = Item.fromJson({'id': 42, 'store_category_id': legacyId});
+        expect(item.storeCategoryId, isNull);
+      },
+    );
+  }
+
+  test('positive category ID is preserved from numeric or string response', () {
+    expect(
+      Item.fromJson({'id': 42, 'store_category_id': 7}).storeCategoryId,
+      7,
+    );
+    expect(
+      Item.fromJson({'id': 42, 'store_category_id': '7'}).storeCategoryId,
+      7,
+    );
+  });
+
+  test(
+    'legacy zero category on an edited item is cleared before submit',
+    () async {
+      final item = Item(storeCategoryId: 0);
+      await store.addItem(item, false);
+      expect(item.storeCategoryId, isNull);
+      expect(storeService.saveCalls, 1);
+      expect(store.savedMessages, ['Saved']);
+    },
+  );
+
+  for (final initialStock in ['1', '']) {
+    test(
+      'AI preserves manual stock "$initialStock" and selected VAT',
+      () async {
+        final aiService = _AiService();
+        Get.put<AiController>(AiController(aiServiceInterface: aiService));
+        (Get.find<SplashController>() as _SplashController).taxType =
+            'product_wise';
+        await store.getVatTaxList();
+        store.setSelectedVatTax('Explicit vendor tax', 44, 5);
+        final stock = TextEditingController(text: initialStock);
+        addTearDown(stock.dispose);
+
+        await store.generateAndSetOtherData(
+          title: 'Fixture',
+          description: 'Fixture',
+          stockController: stock,
+        );
+
+        expect(stock.text, initialStock);
+        expect(store.selectedVatTaxIdList, [44]);
+        expect(aiService.requestedStoreId, '20');
+      },
+    );
+  }
+
+  test(
+    'AI repository does not fabricate random inventory or max quantity',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final api = _ApiClient(await SharedPreferences.getInstance());
+      api.response = const Response(
+        statusCode: 200,
+        body: {
+          'priceData': {'unit_price': 10},
+        },
+      );
+      final result = await AiRepository(apiClient: api).generateOtherData(
+        title: 'Fixture',
+        description: 'Fixture',
+        storeId: '20',
+        moduleType: 'parcel',
+        generateFrom: '',
+        moduleId: 5,
+      );
+      expect(result?.priceData?.totalStock, isNull);
+      expect(result?.priceData?.maxOrderQuantity, isNull);
     },
   );
 }

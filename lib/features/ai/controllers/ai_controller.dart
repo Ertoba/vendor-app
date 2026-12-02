@@ -80,13 +80,11 @@ class AiController extends GetxController implements GetxService {
         ? profile!.stores!.first
         : null;
     final module = store?.module;
-    if (profile?.id == null ||
-        module?.moduleType == null ||
-        module?.id == null) {
+    if (store?.id == null || module?.moduleType == null || module?.id == null) {
       throw StateError('AI request context is not ready');
     }
     return (
-      storeId: profile!.id.toString(),
+      storeId: store!.id.toString(),
       moduleType: module!.moduleType!,
       moduleId: module.id!,
     );
@@ -111,7 +109,7 @@ class AiController extends GetxController implements GetxService {
         generateFrom: _requestType,
       );
     } catch (error) {
-      debugPrint('AI title and description generation failed: $error');
+      debugPrint('AI title and description generation failed.');
     } finally {
       _titleLoading = false;
       update();
@@ -138,7 +136,7 @@ class AiController extends GetxController implements GetxService {
         moduleId: context.moduleId,
       );
     } catch (error) {
-      debugPrint('AI other data generation failed: $error');
+      debugPrint('AI other data generation failed.');
     } finally {
       _otherDataLoading = false;
       update();
@@ -164,7 +162,7 @@ class AiController extends GetxController implements GetxService {
         generateFrom: _requestType,
       );
     } catch (error) {
-      debugPrint('AI variation generation failed: $error');
+      debugPrint('AI variation generation failed.');
     } finally {
       _variationDataLoading = false;
       update();
@@ -190,7 +188,7 @@ class AiController extends GetxController implements GetxService {
         generateFrom: _requestType,
       );
     } catch (error) {
-      debugPrint('AI attribute generation failed: $error');
+      debugPrint('AI attribute generation failed.');
     } finally {
       _variationDataLoading = false;
       update();
@@ -217,7 +215,7 @@ class AiController extends GetxController implements GetxService {
         moduleType: context.moduleType,
       );
     } catch (error) {
-      debugPrint('AI title suggestion generation failed: $error');
+      debugPrint('AI title suggestion generation failed.');
     } finally {
       _isLoading = false;
       update();
@@ -242,8 +240,8 @@ class AiController extends GetxController implements GetxService {
       );
       return await aiServiceInterface.generateFromImage(image: compressedImage);
     } catch (error) {
-      debugPrint('AI image analysis failed: $error');
-      return Response(statusCode: 1, statusText: error.toString());
+      debugPrint('AI image analysis failed.');
+      return Response(statusCode: 1, statusText: 'request_failed'.tr);
     } finally {
       _imageLoading = false;
       update();

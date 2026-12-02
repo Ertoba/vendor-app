@@ -395,7 +395,12 @@ class Item {
     metaData = json['meta_data'] != null
         ? MetaSeoData.fromJson(json['meta_data'])
         : null;
-    storeCategoryId = json['store_category_id'];
+    final int? parsedStoreCategoryId = int.tryParse(
+      '${json['store_category_id']}',
+    );
+    storeCategoryId = parsedStoreCategoryId != null && parsedStoreCategoryId > 0
+        ? parsedStoreCategoryId
+        : null;
     storeCategoryName = json['store_category_name'];
   }
 

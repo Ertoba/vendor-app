@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:image_picker/image_picker.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/features/category/domain/models/assignable_food_model.dart';
@@ -307,31 +308,56 @@ class CategoryController extends GetxController implements GetxService {
   }
 
   Future<CategoryModel?> addStoreCategoryApi(List<Translation> translations, String priority) async {
+    if (_isSubmitLoading) return null;
     _isSubmitLoading = true;
     update();
-    final CategoryModel? created = await categoryServiceInterface.addStoreCategory(translations, priority, _pickedCategoryImage);
-    _isSubmitLoading = false;
-    if (created != null) {
-      resetMyCategoryForm();
-      getMyCategoryList();
+    try {
+      final CategoryModel? created = await categoryServiceInterface.addStoreCategory(translations, priority, _pickedCategoryImage);
+      if (created != null) {
+        resetMyCategoryForm();
+        onCategoryCreated();
+        unawaited(getMyCategoryList());
+      }
+      return created;
+    } catch (_) {
+      onCategorySaveError();
+      return null;
+    } finally {
+      _isSubmitLoading = false;
+      update();
     }
-    update();
-    return created;
   }
 
   Future<void> updateStoreCategoryApi(int id, List<Translation> translations, String priority) async {
+    if (_isSubmitLoading) return;
     _isSubmitLoading = true;
     update();
-    final bool success = await categoryServiceInterface.updateStoreCategory(id, translations, priority, _pickedCategoryImage);
-    _isSubmitLoading = false;
-    if (success) {
-      Get.back();
-      showCustomSnackBar('category_updated_successfully'.tr, isError: false);
-      resetMyCategoryForm();
-      await getMyCategoryList();
-    } else {
+    try {
+      final bool success = await categoryServiceInterface.updateStoreCategory(id, translations, priority, _pickedCategoryImage);
+      if (success) {
+        onCategoryUpdated();
+        resetMyCategoryForm();
+        unawaited(getMyCategoryList());
+      }
+    } catch (_) {
+      onCategorySaveError();
+    } finally {
+      _isSubmitLoading = false;
       update();
     }
+  }
+
+  void onCategoryCreated() {
+    showCustomSnackBar('category_added_successfully'.tr, isError: false);
+  }
+
+  void onCategoryUpdated() {
+    Get.back();
+    showCustomSnackBar('category_updated_successfully'.tr, isError: false);
+  }
+
+  void onCategorySaveError() {
+    showCustomSnackBar('request_failed'.tr);
   }
 
   // ── My Category ──────────────────────────────────────────────────────────────

@@ -52,6 +52,18 @@ class _AddonScreenState extends State<AddonScreen> {
       ),
 
       body: GetBuilder<AddonController>(builder: (addonController) {
+        if (addonController.addonLoadFailed) {
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('request_failed'.tr, textAlign: TextAlign.center),
+              TextButton.icon(
+                onPressed: addonController.getAddonList,
+                icon: const Icon(Icons.refresh), label: Text('retry'.tr),
+              ),
+            ]),
+          ));
+        }
         final List<MenuItem> items = [
           MenuItem('edit'.tr, Icons.edit, 1, Colors.blue),
           MenuItem('delete'.tr, Icons.delete_forever_rounded, 2, Colors.red),

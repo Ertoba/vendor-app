@@ -90,11 +90,16 @@ class CategoryRepository implements CategoryRepositoryInterface {
       fields,
       [MultipartBody('image', image)],
     );
-    if (response.statusCode == 200 && response.body != null) {
-      final categoryData = response.body['category'];
-      if (categoryData != null) {
-        return CategoryModel.fromJson(categoryData);
-      }
+    if (ApiClient.isSuccessCode(response.statusCode)) {
+      final dynamic payload = ApiClient.unwrapEnvelope(response.body, response.statusCode);
+      if (payload is! Map) throw const FormatException('Missing created category');
+      // Current resource: {id, ...}; legacy: {category: {id, ...}}.
+      // Some transports retain a data object around the resource as well.
+      final dynamic categoryData = payload['category'] ?? payload['data'] ?? payload;
+      if (categoryData is! Map) throw const FormatException('Invalid created category');
+      final int? id = int.tryParse('${categoryData['id'] ?? ''}');
+      if (id == null || id <= 0) throw const FormatException('Missing category identifier');
+      return CategoryModel.fromJson(Map<String, dynamic>.from(categoryData)..['id'] = id);
     }
     return null;
   }
@@ -110,19 +115,19 @@ class CategoryRepository implements CategoryRepositoryInterface {
       fields,
       [MultipartBody('image', image)],
     );
-    return response.statusCode == 200;
+    return ApiClient.isSuccessCode(response.statusCode);
   }
 
   @override
   Future<bool> deleteStoreCategory(int id) async {
     final Response response = await apiClient.deleteData('${AppConstants.storeCategoryDeleteUri}?id=$id');
-    return response.statusCode == 200;
+    return ApiClient.isSuccessCode(response.statusCode);
   }
 
   @override
   Future<bool> updateCategoryStatus(int id, int status) async {
     final Response response = await apiClient.postData(AppConstants.storeCategoryStatusUri, {'id': id, 'status': status});
-    return response.statusCode == 200;
+    return ApiClient.isSuccessCode(response.statusCode);
   }
 
   // ── New features ─────────────────────────────────────────────────────────────

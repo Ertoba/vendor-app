@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sixam_mart_store/api/api_client.dart';
@@ -13,7 +11,6 @@ import 'package:sixam_mart_store/features/ai/domain/models/variation_data_model.
 
 class AiRepository implements AiRepositoryInterface {
   final ApiClient apiClient;
-  final Random _random = Random();
   AiRepository({required this.apiClient});
 
   String _uriWithQuery(String path, Map<String, String> queryParameters) {
@@ -71,10 +68,6 @@ class AiRepository implements AiRepositoryInterface {
       final PriceData priceData = otherDataModel.priceData!;
 
       priceData.discountType = 'percent';
-      priceData.totalStock = _generateTotalStock();
-      priceData.maxOrderQuantity = _generateMaxOrderQuantity(
-        priceData.totalStock!,
-      );
     }
     return otherDataModel;
   }
@@ -186,13 +179,5 @@ class AiRepository implements AiRepositoryInterface {
   @override
   Future getList() {
     throw UnimplementedError();
-  }
-
-  int _generateTotalStock() {
-    return 10 + _random.nextInt(11);
-  }
-
-  int _generateMaxOrderQuantity(int totalStock) {
-    return totalStock > 2 ? totalStock - 2 : totalStock;
   }
 }
