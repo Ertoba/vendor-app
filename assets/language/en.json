@@ -1817,5 +1817,12 @@
   "buy_more_and_enjoy_exclusive_free_items": "Boost sales with free-item offers",
   "bogo_offer": "Buy & get free offer",
   "bogo_offer_list": "Buy & get free offers",
-  "no_bogo_offer_found": "No buy & get free offers yet"
+  "no_bogo_offer_found": "No buy & get free offers yet",
+  "coupon_added_successfully": "Coupon added successfully",
+  "coupon_updated_successfully": "Coupon updated successfully",
+  "coupon_deleted_successfully": "Coupon deleted successfully",
+  "advertisement_created_successfully": "Advertisement added and submitted for approval",
+  "advertisement_updated_successfully": "Advertisement updated and submitted for approval",
+  "retry": "Try again",
+  "upload_result_unknown": "No response received. Check the list before adding again."
 }

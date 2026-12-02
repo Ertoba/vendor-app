@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:sixam_mart_store/common/models/response_model.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
@@ -13,7 +14,8 @@ import 'package:sixam_mart_store/features/profile/domain/services/profile_servic
 
 class ProfileController extends GetxController implements GetxService {
   final ProfileServiceInterface profileServiceInterface;
-  ProfileController({required this.profileServiceInterface});
+  final Duration profileRequestTimeout;
+  ProfileController({required this.profileServiceInterface, this.profileRequestTimeout = const Duration(seconds: 30)});
 
   ProfileModel? _profileModel;
   ProfileModel? get profileModel => _profileModel;
@@ -48,8 +50,15 @@ class ProfileController extends GetxController implements GetxService {
     _showLowStockWarning = !_showLowStockWarning;
   }
 
-  Future<void> getProfile() async {
-    ProfileModel? profileModel = await profileServiceInterface.getProfileInfo();
+  Future<bool> getProfile() async {
+    ProfileModel? profileModel;
+    try {
+      profileModel = await profileServiceInterface.getProfileInfo().timeout(profileRequestTimeout);
+    } catch (_) {
+      return false;
+    }
+    final store = profileModel?.stores?.isNotEmpty == true ? profileModel!.stores!.first : null;
+    if (store?.module?.id == null || store?.module?.moduleType == null) return false;
 
     if (profileModel != null) {
       _profileModel = profileModel;
@@ -66,11 +75,7 @@ class ProfileController extends GetxController implements GetxService {
 
         if (module.moduleType == 'ecommerce' &&
             Get.isRegistered<StoreController>()) {
-          try {
-            await Get.find<StoreController>().getBrandList(null);
-          } catch (error) {
-            debugPrint('Brand list preload failed: $error');
-          }
+          unawaited(_preloadBrands());
         }
       }
 
@@ -78,6 +83,15 @@ class ProfileController extends GetxController implements GetxService {
     }
 
     update();
+    return true;
+  }
+
+  Future<void> _preloadBrands() async {
+    try {
+      await Get.find<StoreController>().getBrandList(null).timeout(const Duration(seconds: 5));
+    } catch (_) {
+      debugPrint('Brand list preload unavailable.');
+    }
   }
 
   Future<bool> updateUserInfo(

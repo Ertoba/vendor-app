@@ -14,8 +14,10 @@ class ChatRepository implements ChatRepositoryInterface {
   @override
   Future<ConversationsModel?> getConversationList(int offset) async {
     ConversationsModel? conversationModel;
-    Response response = await apiClient.getData('${AppConstants.getConversationListUri}?offset=$offset&limit=10');
-    if(response.statusCode == 200) {
+    Response response = await apiClient.getData(
+      '${AppConstants.getConversationListUri}?offset=$offset&limit=10',
+    );
+    if (ApiClient.isSuccessCode(response.statusCode) && response.body is Map) {
       conversationModel = ConversationsModel.fromJson(response.body);
     }
     return conversationModel;
@@ -24,30 +26,55 @@ class ChatRepository implements ChatRepositoryInterface {
   @override
   Future<ConversationsModel?> searchConversationList(String name) async {
     ConversationsModel? searchConversationModel;
-    Response response = await apiClient.getData('${AppConstants.searchConversationListUri}?name=$name&limit=20&offset=1');
-    if(response.statusCode == 200) {
+    Response response = await apiClient.getData(
+      '${AppConstants.searchConversationListUri}?name=${Uri.encodeQueryComponent(name)}&limit=20&offset=1',
+    );
+    if (ApiClient.isSuccessCode(response.statusCode) && response.body is Map) {
       searchConversationModel = ConversationsModel.fromJson(response.body);
     }
     return searchConversationModel;
   }
 
   @override
-  Future<MessageModel?> getMessages(int offset, int? userId, String userType, int? conversationID) async {
+  Future<MessageModel?> getMessages(
+    int offset,
+    int? userId,
+    String userType,
+    int? conversationID,
+  ) async {
     MessageModel? messageModel;
-    Response response = await apiClient.getData('${AppConstants.getMessageListUri}?offset=$offset&limit=10&${conversationID != null ?
-    'conversation_id' : userType == AppConstants.deliveryMan ? 'delivery_man_id' : 'user_id'}=${conversationID ?? userId}');
-    if(response.statusCode == 200 && response.body['messages'] != {}) {
+    Response response = await apiClient.getData(
+      '${AppConstants.getMessageListUri}?offset=$offset&limit=10&${conversationID != null
+          ? 'conversation_id'
+          : userType == AppConstants.deliveryMan
+          ? 'delivery_man_id'
+          : 'user_id'}=${conversationID ?? userId}',
+    );
+    if (ApiClient.isSuccessCode(response.statusCode) && response.body is Map) {
       messageModel = MessageModel.fromJson(response.body);
     }
     return messageModel;
   }
 
   @override
-  Future<MessageModel?> sendMessage(String message, List<MultipartBody> images, int? conversationId, int? userId, String userType) async {
+  Future<MessageModel?> sendMessage(
+    String message,
+    List<MultipartBody> images,
+    int? conversationId,
+    int? userId,
+    String userType,
+  ) async {
     MessageModel? messageModel;
-    Response response = await apiClient.postMultipartData(AppConstants.sendMessageUri,
-      {'message': message, 'receiver_type': userType, conversationId != null ? 'conversation_id' : 'receiver_id': '${conversationId ?? userId}', 'offset': '1', 'limit': '10'}, images);
-    if(response.statusCode == 200) {
+    Response response = await apiClient
+        .postMultipartData(AppConstants.sendMessageUri, {
+          'message': message,
+          'receiver_type': userType,
+          conversationId != null ? 'conversation_id' : 'receiver_id':
+              '${conversationId ?? userId}',
+          'offset': '1',
+          'limit': '10',
+        }, images);
+    if (ApiClient.isSuccessCode(response.statusCode) && response.body is Map) {
       messageModel = MessageModel.fromJson(response.body);
     }
     return messageModel;
@@ -77,5 +104,4 @@ class ChatRepository implements ChatRepositoryInterface {
   Future update(Map<String, dynamic> body) {
     throw UnimplementedError();
   }
-
 }

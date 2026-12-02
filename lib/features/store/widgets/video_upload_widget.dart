@@ -404,8 +404,9 @@ class _ProductVideoWidgetState extends State<ProductVideoWidget> {
         GestureDetector(
           onTap:()=> storeController.pickVideo(),
           child: Container(
-            width: 140,
-            height: 140,
+            width: 180,
+            constraints: const BoxConstraints(minHeight: 140),
+            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
             decoration: BoxDecoration(
               color: theme.disabledColor.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
@@ -419,6 +420,7 @@ class _ProductVideoWidgetState extends State<ProductVideoWidget> {
               ),
               child: Center(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Stack(
@@ -446,6 +448,7 @@ class _ProductVideoWidgetState extends State<ProductVideoWidget> {
                     const SizedBox(height: Dimensions.paddingSizeSmall - 2),
                     Text(
                       'upload_video_file'.tr,
+                      textAlign: TextAlign.center,
                       style: robotoMedium.copyWith(
                         color: theme.primaryColor,
                         fontSize: Dimensions.fontSizeSmall + 1,
@@ -458,23 +461,10 @@ class _ProductVideoWidgetState extends State<ProductVideoWidget> {
           ),
         ),
         const SizedBox(height: Dimensions.paddingSizeSmall + 2),
-        RichText(
-          text: TextSpan(
-            style: robotoRegular.copyWith(
-              fontSize: Dimensions.fontSizeSmall,
-              color: theme.disabledColor,
-            ),
-            children: [
-              const TextSpan(text: 'MP4 Size : Max '),
-              TextSpan(
-                text: '${_formatLimit(Get.find<SplashController>().configModel!.validationConfig!.productVideoMaxFileSize)} MB',
-                style: robotoBold.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: theme.textTheme.bodyMedium?.color,
-                ),
-              ),
-            ],
-          ),
+        Text(
+          'product_video_max_size'.trParams({'size': _formatLimit(Get.find<SplashController>().configModel!.validationConfig!.productVideoMaxFileSize)}),
+          textAlign: TextAlign.center,
+          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.disabledColor),
         ),
         const SizedBox(height: Dimensions.paddingSizeExtraSmall - 1),
       ],
@@ -569,12 +559,12 @@ class _ProductVideoWidgetState extends State<ProductVideoWidget> {
 
         storeController.rawVideo != null ? FutureBuilder(future: Functions.fileSize(storeController.rawVideo), builder: (context, snapshot){
           return Text(
-            snapshot.data ?? "Preparing",
+            snapshot.data ?? 'loading'.tr,
             style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: storeController.isVideoValid ? theme.disabledColor : theme.colorScheme.error,
             ),
           );
         }) : savedVideoSize != null ? Text(
-          'Saved video size: $savedVideoSize',
+          '${'video'.tr}: $savedVideoSize',
           style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.disabledColor,),
         ) : const SizedBox(),
         const SizedBox(height: Dimensions.paddingSizeExtraSmall),
@@ -642,12 +632,10 @@ class _ProductVideoWidgetState extends State<ProductVideoWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Text(
+          Text(
               'video_link'.tr,
               style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: theme.textTheme.bodyMedium?.color,),
             ),
-          ]),
           const SizedBox(height: Dimensions.paddingSizeSmall),
 
           TextFormField(
@@ -725,7 +713,8 @@ class _RadioOption extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        height: 48,
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
         alignment: Alignment.center,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -752,13 +741,14 @@ class _RadioOption extends StatelessWidget {
               ) : null,
             ),
             const SizedBox(width: 8),
-            Text(
+            Expanded(child: Text(
               label,
+              textAlign: TextAlign.start,
               style: (selected ? robotoSemiBold : robotoRegular).copyWith(
-                fontSize: Dimensions.fontSizeSmall + 1,
+                fontSize: Dimensions.fontSizeSmall,
                 color: selected ? theme.textTheme.bodyLarge?.color : theme.disabledColor.withValues(alpha: 0.9),
               ),
-            ),
+            )),
           ],
         ),
       ),

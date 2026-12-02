@@ -2,7 +2,6 @@ import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart'
 import 'package:sixam_mart_store/features/auth/widgets/store_registartion_success_bottom_sheet.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
-import 'package:sixam_mart_store/features/rental_module/profile/controllers/taxi_profile_controller.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/helper/validate_check.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -239,7 +238,6 @@ class _SignInScreenState extends State<SignInScreen> {
               } else {
                 authController.clearUserNumberAndPassword();
               }
-              authController.getModuleType() == 'rental' ? await Get.find<TaxiProfileController>().getProfile() : await Get.find<ProfileController>().getProfile();
               Get.find<ProfileController>().initTrialWidgetNotShow();
               Get.offAllNamed(RouteHelper.getInitialRoute());
             }else {

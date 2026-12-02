@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sixam_mart_store/features/reports/domain/utils/earning_label_helper.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
@@ -185,9 +186,9 @@ class _ChartDemoState extends State<TrendChart> {
     if(value.split(" ").length > 2){
       final list = value.split(" ");
       list.removeLast();
-      return   list.join(" ");
+      return EarningLabelHelper.chartDate(list.join(" "));
     }
-    return value;
+    return EarningLabelHelper.chartDate(value);
   }
 }
 

@@ -44,6 +44,12 @@ class _CouponScreenState extends State<CouponScreen> {
         },
         child: GetBuilder<CouponController>(
           builder: (couponController) {
+            if (couponController.listLoadFailed) {
+              return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('request_failed'.tr),
+                TextButton(onPressed: couponController.getCouponList, child: Text('retry'.tr)),
+              ]));
+            }
             return couponController.coupons != null ? couponController.coupons!.isNotEmpty ? ListView.builder(
               shrinkWrap: true,
                 itemCount: couponController.coupons!.length,

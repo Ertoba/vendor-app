@@ -27,7 +27,10 @@ class _CustomTimePickerWidgetState extends State<CustomTimePickerWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+
+      Text(widget.title, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
 
       InkWell(
         onTap: () async {
@@ -49,16 +52,14 @@ class _CustomTimePickerWidgetState extends State<CustomTimePickerWidget> {
             widget.onTimeChanged(_myTime);
           }
         },
-        child: Stack(clipBehavior: Clip.none, children: [
-
-          Container(
-            height: 50,
+        child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
             decoration: BoxDecoration(
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
               border: Border.all(color: Theme.of(context).disabledColor, width: 0.5),
             ),
-            padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeSmall),
+            padding: const EdgeInsetsDirectional.only(start: Dimensions.paddingSizeDefault, end: Dimensions.paddingSizeSmall, top: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeSmall),
             child: Row(children: [
 
               Expanded(child: Text(
@@ -69,17 +70,6 @@ class _CustomTimePickerWidgetState extends State<CustomTimePickerWidget> {
 
             ]),
           ),
-
-          Positioned(
-            left: 10, top: -15,
-            child: Container(
-              decoration: BoxDecoration(color: Theme.of(context).cardColor),
-              padding: const EdgeInsets.all(5),
-              child: Text(widget.title, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
-            ),
-          ),
-
-        ]),
       ),
 
     ]);

@@ -54,17 +54,12 @@ class _AddBannerScreenState extends State<AddBannerScreen> with TickerProviderSt
     }
 
     if(_update) {
-      List<Translation> translation = _storeBannerListModel!.translations!;
+      List<Translation> translation = _storeBannerListModel!.translations ?? [];
       for(int index = 0; index<_languageList.length; index++) {
         _titleController.add(TextEditingController(
-          text: translation.isNotEmpty ? translation[index].value : '',
+          text: translation.where((value) => value.locale == _languageList[index].key && value.key == 'name').firstOrNull?.value ?? '',
         ));
         _titleFocusNode.add(FocusNode());
-        for (var translation in widget.storeBannerListModel!.translations!) {
-          if(_languageList[index].key == translation.locale && translation.key == 'name') {
-            _titleController[index] = TextEditingController(text: translation.value);
-          }
-        }
       }
       _urlController.text = widget.storeBannerListModel!.defaultLink ?? '';
     }else{

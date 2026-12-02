@@ -12,7 +12,8 @@ import 'package:image_picker/image_picker.dart';
 
 class TaxiProfileController extends GetxController implements GetxService {
   final TaxiProfileServiceInterface taxiProfileServiceInterface;
-  TaxiProfileController({required this.taxiProfileServiceInterface});
+  final Duration profileRequestTimeout;
+  TaxiProfileController({required this.taxiProfileServiceInterface, this.profileRequestTimeout = const Duration(seconds: 30)});
 
   TaxiProfileModel? _profileModel;
   TaxiProfileModel? get profileModel => _profileModel;
@@ -36,8 +37,15 @@ class TaxiProfileController extends GetxController implements GetxService {
     _showLowStockWarning = !_showLowStockWarning;
   }
 
-  Future<void> getProfile() async {
-    TaxiProfileModel? profileModel = await taxiProfileServiceInterface.getProfileInfo();
+  Future<bool> getProfile() async {
+    TaxiProfileModel? profileModel;
+    try {
+      profileModel = await taxiProfileServiceInterface.getProfileInfo().timeout(profileRequestTimeout);
+    } catch (_) {
+      return false;
+    }
+    if (profileModel?.stores?.module?.id == null ||
+        profileModel?.stores?.module?.moduleType == null) return false;
     if (profileModel != null) {
       _profileModel = profileModel;
       Get.find<SplashController>().setModule(_profileModel!.stores!.module!.id, _profileModel!.stores!.module!.moduleType);
@@ -45,6 +53,7 @@ class TaxiProfileController extends GetxController implements GetxService {
       _allowModulePermission(_profileModel?.roles);
     }
     update();
+    return true;
   }
 
   Future<bool> updateUserInfo(TaxiProfileModel updateUserModel, String token) async {

@@ -76,18 +76,18 @@ class _ChatScreenState extends State<ChatScreen> {
             icon: const Icon(Icons.arrow_back_ios_rounded)),
             title: Row(
               children: [
-                ClipOval(child: chatController.messageModel?.conversation!.receiver!.imageFullUrl != null ? CustomImageWidget(
+                ClipOval(child: chatController.messageModel?.conversation?.receiver?.imageFullUrl != null ? CustomImageWidget(
                   image: chatController.messageModel!.conversation!.receiver!.imageFullUrl ?? '',
                   fit: BoxFit.cover, height: 40, width: 40,
                 ) : const SizedBox()),
                 SizedBox(width: 6),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
-                    chatController.messageModel != null ? '${chatController.messageModel?.conversation!.receiver!.fName}'
-                    ' ${chatController.messageModel!.conversation!.receiver!.lName}' : 'receiver_name'.tr,
+                    chatController.messageModel?.conversation?.receiver != null ? '${chatController.messageModel?.conversation?.receiver?.fName ?? ''}'
+                    ' ${chatController.messageModel?.conversation?.receiver?.lName ?? ''}' : 'receiver_name'.tr,
                       style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)
                   ),
-                  chatController.messageModel?.conversation!.receiver!.phone != null ?  Text(
+                  chatController.messageModel?.conversation?.receiver?.phone != null ?  Text(
                     ' ${chatController.messageModel!.conversation!.receiver!.phone}',
                     style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
                   ) : SizedBox.shrink(),
@@ -106,6 +106,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Column(children: [
 
                   GetBuilder<ChatController>(builder: (chatController) {
+                      if (chatController.messagesLoadFailed) {
+                        return Expanded(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text('request_failed'.tr),
+                          TextButton(onPressed: () => chatController.getMessages(1, widget.notificationBody!, widget.user, widget.conversationId, firstLoad: true), child: Text('retry'.tr)),
+                        ])));
+                      }
                       return Expanded(child: chatController.messageModel != null ? chatController.messageModel!.messages!.isNotEmpty ? SingleChildScrollView(
                         controller: _scrollController,
                         reverse: true,
@@ -133,8 +139,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 message: chatController.messageModel!.messages![index],
                                 previousMessage: previousMessage,
                                 nextMessage: nextMessage,
-                                user: chatController.messageModel!.conversation!.receiver,
-                                sender: chatController.messageModel!.conversation!.sender,
+                                user: chatController.messageModel!.conversation?.receiver,
+                                sender: chatController.messageModel!.conversation?.sender,
                                 userType: widget.notificationBody!.customerId != null || (widget.notificationBody!.conversationId != null && widget.notificationBody!.type == 'customer')
                                     ? AppConstants.customer : AppConstants.deliveryMan,
                               );
@@ -145,7 +151,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     }
                   ),
 
-                  (chatController.messageModel != null && (chatController.messageModel!.status! || chatController.messageModel!.messages!.isEmpty)) ?  Container(
+                  (chatController.messageModel != null && ((chatController.messageModel!.status ?? false) || chatController.messageModel!.messages!.isEmpty)) ?  Container(
                     color: Theme.of(context).cardColor,
                     child: Column(children: [
 
@@ -251,8 +257,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     chatController.sendMessage(
                                       message: _inputMessageController.text, notificationBody: widget.notificationBody, conversationId: widget.conversationId,
                                     ).then((success) {
-                                      _inputMessageController.clear();
                                       if(success){
+                                        _inputMessageController.clear();
                                         Future.delayed(const Duration(seconds: 2),() {
                                           chatController.getMessages(1, widget.notificationBody!, widget.user, widget.conversationId);
                                         });

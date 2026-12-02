@@ -137,7 +137,7 @@ class MessageBubbleWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    bool isReply = message.senderId == user!.id;
+    bool isReply = user?.id != null && message.senderId == user?.id;
 
     return (isReply) ? Column(
       children: [
@@ -160,7 +160,7 @@ class MessageBubbleWidget extends StatelessWidget {
                     fit: BoxFit.cover,
                     width: 40,
                     height: 40,
-                    image: '${user!.imageFullUrl}',
+                    image: user?.imageFullUrl ?? '',
                   ),
                 )
               else
@@ -384,7 +384,7 @@ class MessageBubbleWidget extends StatelessWidget {
                     fit: BoxFit.cover,
                     width: 40,
                     height: 40,
-                    image: '${sender!.imageFullUrl}',
+                    image: sender?.imageFullUrl ?? '',
                   ),
                 )
               else

@@ -15,19 +15,27 @@ class AdvertisementRepository implements AdvertisementRepositoryInterface {
   }
 
   @override
-  Future<Response> submitNewAdvertisement(Map<String, String> body, List<MultipartBody> selectedFile) async {
+  Future<Response> submitNewAdvertisement(
+    Map<String, String> body,
+    List<MultipartBody> selectedFile,
+  ) async {
     return await apiClient.postMultipartData(
       AppConstants.addAdvertisementUri,
-      body, selectedFile,
+      body,
+      selectedFile,
       handleError: false,
     );
   }
 
   @override
-  Future<Response> copyAddAdvertisement(Map<String, String> body, List<MultipartBody> selectedFile) async {
+  Future<Response> copyAddAdvertisement(
+    Map<String, String> body,
+    List<MultipartBody> selectedFile,
+  ) async {
     return await apiClient.postMultipartData(
       AppConstants.copyAddAdvertisementUri,
-      body, selectedFile,
+      body,
+      selectedFile,
     );
   }
 
@@ -37,8 +45,11 @@ class AdvertisementRepository implements AdvertisementRepositoryInterface {
   }
 
   Future<bool> _deleteAdvertisement({required int id}) async {
-    Response response = await apiClient.deleteData("${AppConstants.deleteAdvertisementUri}$id", handleError: false);
-    return response.statusCode == 200;
+    Response response = await apiClient.deleteData(
+      "${AppConstants.deleteAdvertisementUri}$id",
+      handleError: false,
+    );
+    return ApiClient.isSuccessCode(response.statusCode);
   }
 
   @override
@@ -46,11 +57,13 @@ class AdvertisementRepository implements AdvertisementRepositoryInterface {
     return await _getAdvertisementDetails(id: id!);
   }
 
-  Future<AdsDetailsModel?> _getAdvertisementDetails ({required int id}) async {
+  Future<AdsDetailsModel?> _getAdvertisementDetails({required int id}) async {
     AdsDetailsModel? adsDetailsModel;
-    Response response = await apiClient.getData("${AppConstants.advertisementDetailsUri}/$id");
-    if(response.statusCode == 200) {
-      adsDetailsModel = AdsDetailsModel.fromJson(response.body);
+    Response response = await apiClient.getData(
+      "${AppConstants.advertisementDetailsUri}/$id",
+    );
+    if (ApiClient.isSuccessCode(response.statusCode)) {
+      adsDetailsModel = AdsDetailsModel.fromJson(response.contentMap);
     }
     return adsDetailsModel;
   }
@@ -61,10 +74,15 @@ class AdvertisementRepository implements AdvertisementRepositoryInterface {
   }
 
   @override
-  Future<AdvertisementModel?> getAdvertisementList(String offset, String type) async {
+  Future<AdvertisementModel?> getAdvertisementList(
+    String offset,
+    String type,
+  ) async {
     AdvertisementModel? advertisementModel;
-    Response response = await apiClient.getData('${AppConstants.getAdvertisementListUri}?offset=$offset&limit=10&ads_type=$type');
-    if(response.statusCode == 200) {
+    Response response = await apiClient.getData(
+      '${AppConstants.getAdvertisementListUri}?offset=$offset&limit=10&ads_type=$type',
+    );
+    if (ApiClient.isSuccessCode(response.statusCode)) {
       advertisementModel = AdvertisementModel.fromJson(response.body);
     }
     return advertisementModel;
@@ -76,7 +94,11 @@ class AdvertisementRepository implements AdvertisementRepositoryInterface {
   }
 
   @override
-  Future<Response> editAdvertisement({required String id, required Map<String, String> body, List<MultipartBody>? selectedFile}) async {
+  Future<Response> editAdvertisement({
+    required String id,
+    required Map<String, String> body,
+    List<MultipartBody>? selectedFile,
+  }) async {
     return await apiClient.postMultipartData(
       "${AppConstants.updateAdvertisementUri}/$id",
       body,
@@ -85,15 +107,16 @@ class AdvertisementRepository implements AdvertisementRepositoryInterface {
   }
 
   @override
-  Future<bool> changeAdvertisementStatus({required String note, required String status, required int id}) async{
-    Response response = await apiClient.postData(AppConstants.changeAdvertisementStatusUri, handleError: false, {
-      '_method': 'PUT',
-      'id': '$id',
-      'status': status,
-      'pause_note': note,
-    });
-    return response.statusCode == 200;
+  Future<bool> changeAdvertisementStatus({
+    required String note,
+    required String status,
+    required int id,
+  }) async {
+    Response response = await apiClient.postData(
+      AppConstants.changeAdvertisementStatusUri,
+      handleError: false,
+      {'_method': 'PUT', 'id': '$id', 'status': status, 'pause_note': note},
+    );
+    return ApiClient.isSuccessCode(response.statusCode);
   }
-
-
 }

@@ -35,8 +35,8 @@ class MessageModel {
         ? Conversation.fromJson(json['conversation'])
         : null;
     final dynamic rows = json['data'] ?? json['messages'];
+    messages = <Message>[];
     if (rows is List) {
-      messages = <Message>[];
       for (final dynamic v in rows) {
         messages!.add(Message.fromJson(v));
       }
@@ -81,12 +81,20 @@ class Message {
   });
 
   Message.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    conversationId = json['conversation_id'];
-    senderId = json['sender_id'];
+    id = DataParserHelper.parseInt(json['id'], keepDefaultZero: false);
+    conversationId = DataParserHelper.parseInt(
+      json['conversation_id'],
+      keepDefaultZero: false,
+    );
+    senderId = DataParserHelper.parseInt(
+      json['sender_id'],
+      keepDefaultZero: false,
+    );
     message = json['message'];
-    filesFullUrl = json['file_full_url'].cast<String>();
-    isSeen = json['is_seen'];
+    filesFullUrl = json['file_full_url'] is List
+        ? (json['file_full_url'] as List).whereType<String>().toList()
+        : <String>[];
+    isSeen = DataParserHelper.parseInt(json['is_seen']);
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
   }

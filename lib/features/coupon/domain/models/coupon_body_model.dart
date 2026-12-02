@@ -1,4 +1,5 @@
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
+import 'package:sixam_mart_store/helper/data_parser_helper.dart';
 
 class CouponBodyModel {
   int? id;
@@ -6,16 +7,16 @@ class CouponBodyModel {
   String? code;
   String? startDate;
   String? expireDate;
-  int? minPurchase;
-  int? maxDiscount;
-  int? discount;
+  double? minPurchase;
+  double? maxDiscount;
+  double? discount;
   String? discountType;
   String? couponType;
   int? limit;
   int? status;
   String? createdAt;
   String? updatedAt;
-  String? data;
+  dynamic data;
   int? totalUses;
   String? createdBy;
   List<String>? customerId;
@@ -48,26 +49,33 @@ class CouponBodyModel {
   });
 
   CouponBodyModel.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = DataParserHelper.parseInt(json['id'], keepDefaultZero: false);
     title = json['title'];
     code = json['code'];
     startDate = json['start_date'];
     expireDate = json['expire_date'];
-    minPurchase = json['min_purchase'];
-    maxDiscount = json['max_discount'];
-    discount = json['discount'];
+    minPurchase = DataParserHelper.parseDouble(json['min_purchase']);
+    maxDiscount = DataParserHelper.parseDouble(json['max_discount']);
+    discount = DataParserHelper.parseDouble(json['discount']);
     discountType = json['discount_type'];
     couponType = json['coupon_type'];
-    limit = json['limit'];
-    status = json['status'];
+    limit = DataParserHelper.parseInt(json['limit'], keepDefaultZero: false);
+    status = DataParserHelper.parseInt(json['status']);
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
     data = json['data'];
-    totalUses = json['total_uses'];
+    totalUses = DataParserHelper.parseInt(json['total_uses']);
     createdBy = json['created_by'];
-    customerId = json['customer_id'].cast<String>();
+    customerId = json['customer_id'] is List
+        ? (json['customer_id'] as List)
+              .map((value) => value.toString())
+              .toList()
+        : <String>[];
     slug = json['slug'];
-    restaurantId = json['restaurant_id'];
+    restaurantId = DataParserHelper.parseInt(
+      json['store_id'] ?? json['restaurant_id'],
+      keepDefaultZero: false,
+    );
     if (json['translations'] != null) {
       translations = [];
       json['translations'].forEach((v) {

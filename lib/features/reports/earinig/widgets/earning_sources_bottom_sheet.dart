@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/reports/controllers/report_controller.dart';
 import 'package:sixam_mart_store/features/reports/domain/models/earning_report_model.dart';
+import 'package:sixam_mart_store/features/reports/domain/utils/earning_label_helper.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
@@ -68,7 +69,7 @@ class EarningSourcesBottomSheet extends StatelessWidget {
                         borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
                       ),
                       child: Row(children: [
-                        Text('${breakdown.keys.toList()[index]}'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
+                        Expanded(child: Text(EarningLabelHelper.label('${breakdown.keys.toList()[index]}'), style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall))),
                         const Spacer(),
 
                         Text('${isEarning ? '+' : '-'} ${PriceConverterHelper.convertPrice(double.tryParse(breakdown.values.toList()[index].toString()) ?? 0.0,)}', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
@@ -87,7 +88,7 @@ class EarningSourcesBottomSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
                 ),
                 child: Row(children: [
-                  Text(isExpense ? (transactionModel.badge ?? '') : transactionModel.transactionType ??  'subscription_fee'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
+                  Expanded(child: Text(EarningLabelHelper.label(isExpense ? (transactionModel.badge ?? '') : transactionModel.transactionType ?? 'subscription_fee'), style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall))),
                   const Spacer(),
 
                   Text('${'-'} ${PriceConverterHelper.convertPrice((transactionModel.amount ??  0.0),)}', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),

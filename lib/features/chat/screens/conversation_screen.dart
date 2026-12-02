@@ -77,7 +77,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
               SizedBox(height: (conversation0 != null && conversation0.conversations != null
                   && chatController.conversationModel!.conversations!.isNotEmpty) ? Dimensions.paddingSizeSmall : 0),
 
-              Expanded(child: (conversation0 != null && conversation0.conversations != null)
+              Expanded(child: chatController.conversationsLoadFailed
+                  ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text('request_failed'.tr),
+                      TextButton(onPressed: () => chatController.getConversationList(1), child: Text('retry'.tr)),
+                    ]))
+                  : (conversation0 != null && conversation0.conversations != null)
                   ? conversation0.conversations!.isNotEmpty  ? RefreshIndicator(
                     onRefresh: () async {
                       Get.find<ChatController>().getConversationList(1);
@@ -120,10 +125,10 @@ class _ConversationScreenState extends State<ConversationScreen> {
                                     if(user != null){
                                       Get.toNamed(RouteHelper.getChatRoute(
                                         notificationBody: NotificationBodyModel(
-                                          type: conversation.senderType,
+                                          type: type,
                                           notificationType: NotificationType.message,
                                           customerId: type == AppConstants.customer ? user.userId : null,
-                                          deliveryManId: type == AppConstants.deliveryMan ? user.id : null,
+                                          deliveryManId: type == AppConstants.deliveryMan ? user.deliveryManId : null,
                                         ),
                                         conversationId: conversation.id,
                                       ))!.then((value) => Get.find<ChatController>().getConversationList(1));

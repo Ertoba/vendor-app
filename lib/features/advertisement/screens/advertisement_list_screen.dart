@@ -108,7 +108,12 @@ class _AdvertisementListScreenState extends State<AdvertisementListScreen>{
               isTabShow ? const SizedBox(height: Dimensions.paddingSizeSmall) : const SizedBox(),
 
               Expanded(
-                child: advertisementController.advertisementList != null ?
+                child: advertisementController.listLoadFailed
+                  ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text('request_failed'.tr),
+                      TextButton(onPressed: () => advertisementController.getAdvertisementList('1', advertisementController.type), child: Text('retry'.tr)),
+                    ]))
+                  : advertisementController.advertisementList != null ?
                   advertisementController.advertisementList!.isNotEmpty ?
                     advertisementListWidget(advertisementController, advertisementController.advertisementList) :
                   EmptyAdsView(counts: count) :
@@ -506,4 +511,3 @@ class _AdvertisementListScreenState extends State<AdvertisementListScreen>{
     );
   }
 }
-

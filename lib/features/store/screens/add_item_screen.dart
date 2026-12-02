@@ -32,6 +32,7 @@ import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
 import 'package:sixam_mart_store/features/store/domain/models/variant_type_model.dart';
 import 'package:sixam_mart_store/features/store/domain/models/variation_body_model.dart';
 import 'package:sixam_mart_store/features/store/widgets/add_item_section_header_widget.dart';
+import 'package:sixam_mart_store/features/store/widgets/add_item_adaptive_layout.dart';
 import 'package:sixam_mart_store/features/store/widgets/add_item_section_selector_widget.dart';
 import 'package:sixam_mart_store/features/store/widgets/attribute_view_widget.dart';
 import 'package:sixam_mart_store/features/store/widgets/food_variation_view_widget.dart';
@@ -1875,8 +1876,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                       value: e.name,
                       child: Row(
                         children: [
-                          Text('${e.name!} (${e.taxRate}%)', style: robotoRegular),
-                          const Spacer(),
+                          Expanded(child: Text('${e.name!} (${e.taxRate}%)', maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoRegular)),
                           if (isInVatTaxList)
                             const Icon(Icons.check, color: Colors.green),
                         ],
@@ -2274,59 +2274,12 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
           child: AddItemSectionHeaderWidget(
             title: 'tag'.tr,
             subTitle: 'item_tag_setup'.tr,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Row(children: [
-
-                Expanded(
-                  flex: 8,
-                  child: CustomTextFieldWidget(
-                    hintText: 'tag'.tr,
-                    labelText: 'tag'.tr,
-                    controller: _tagController,
-                    inputAction: TextInputAction.done,
-                    onSubmit: (name){
-                      if(name != null && name.isNotEmpty) {
-                        storeController.setTag(name);
-                        _tagController.text = '';
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                Expanded(
-                  flex: 2,
-                  child: CustomButtonWidget(buttonText: 'add'.tr, onPressed: (){
-                    if(_tagController.text != '' && _tagController.text.isNotEmpty) {
-                      storeController.setTag(_tagController.text.trim());
-                      _tagController.text = '';
-                    }
-                  }),
-                ),
-
-              ]),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              storeController.tagList.isNotEmpty ? SizedBox(
-                height: 40,
-                child: ListView.builder(
-                    shrinkWrap: true, scrollDirection: Axis.horizontal,
-                    itemCount: storeController.tagList.length,
-                    itemBuilder: (context, index){
-                      return Container(
-                        margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                        decoration: BoxDecoration(color: Theme.of(context).disabledColor.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
-                        child: Center(child: Row(children: [
-                          Text(storeController.tagList[index]!, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor.withValues(alpha: 0.7))),
-                          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-                          InkWell(onTap: () => storeController.removeTag(index), child: Icon(Icons.clear, size: 18, color: Theme.of(context).disabledColor.withValues(alpha: 0.7))),
-                        ])),
-                      );
-                    }),
-              ) : const SizedBox(),
-            ]),
+            child: AddItemTagEditor(
+              controller: _tagController,
+              tags: storeController.tagList,
+              onAdd: (name) => storeController.setTag(name),
+              onRemove: storeController.removeTag,
+            ),
           ),
         ),
         const SizedBox(height: Dimensions.paddingSizeDefault),
@@ -2339,68 +2292,17 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
               AddItemSectionHeaderWidget(
                 title: 'additional_images'.tr,
                 subTitle: 'thumbnail_image_format'.trParams({'size' : _maxFileSizeText}),
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
+                child: AddItemImagesGrid(
                   itemCount: storeController.savedImages.length + storeController.rawImages.length + 1,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: Dimensions.paddingSizeSmall,
-                    mainAxisSpacing: Dimensions.paddingSizeSmall,
-                    childAspectRatio: 1,
-                  ),
                   itemBuilder: (context, index) {
                       final bool isSavedImage = index < storeController.savedImages.length;
                       final int rawImageIndex = index - storeController.savedImages.length;
                       final bool isAddButton = index == storeController.savedImages.length + storeController.rawImages.length;
 
                       if(isAddButton) {
-                        return InkWell(
+                        return AddItemImageUploadTile(
                           onTap: () => storeController.pickImages(),
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          child: DottedBorder(
-                            options: RoundedRectDottedBorderOptions(
-                              radius: const Radius.circular(Dimensions.radiusDefault),
-                              dashPattern: const [8, 4],
-                              strokeWidth: 1,
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.5),
-                            ),
-                            child: Container(
-                              height: 120,
-                              width: 120,
-                              decoration: BoxDecoration(
-                                color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFFAFAFA),
-                                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    CupertinoIcons.photo_camera_solid,
-                                    color: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-                                    size: 28,
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                                  Text(
-                                    'click_to_upload'.tr,
-                                    textAlign: TextAlign.center,
-                                    style: robotoBold.copyWith(
-                                      fontSize: Dimensions.fontSizeSmall,
-                                      color: Theme.of(context).disabledColor,
-                                    ),
-                                  ),
-                                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                  Text(
-                                    '${storeController.savedImages.length + storeController.rawImages.length}/${Get.find<SplashController>().configModel!.validationConfig!.maxUploadFileCount}',
-                                    style: robotoRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeSmall,
-                                      color: Theme.of(context).primaryColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                          countText: '${storeController.savedImages.length + storeController.rawImages.length}/${Get.find<SplashController>().configModel!.validationConfig!.maxUploadFileCount}',
                         );
                       }
 
@@ -2593,7 +2495,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                           ),
                           const SizedBox(width: Dimensions.paddingSizeSmall),
 
-                          Text('index'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).textTheme.bodyLarge?.color)),
+                          Flexible(child: Text('index'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).textTheme.bodyLarge?.color))),
                           const SizedBox(width: Dimensions.paddingSizeSmall),
 
                           CustomToolTip(
@@ -2650,7 +2552,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                         ),
                         const SizedBox(width: Dimensions.paddingSizeSmall),
 
-                        Text('no_index'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).textTheme.bodyLarge?.color)),
+                        Flexible(child: Text('no_index'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault,  color: Theme.of(context).textTheme.bodyLarge?.color))),
                         const SizedBox(width: Dimensions.paddingSizeSmall),
 
                         CustomToolTip(
@@ -2693,69 +2595,56 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                 child: Container(
                   padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                   decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-                  child: Row(children: [
-                    Expanded(flex: 3,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        MetaSeoItem(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    AddItemAdaptiveRow(
+                      leading: MetaSeoItem(
                           title: 'max_snippet'.tr,
                           value: storeController.maxSnippet == '1' ? true : false,
                           callback: (bool? value){
                             storeController.setMaxSnippet(value! ? '1' : '0');
                           },
                         ),
-                        SizedBox(height: Dimensions.paddingSizeSmall),
-                        MetaSeoItem(
+                      trailing: CustomTextFieldWidget(
+                        hintText: 'ex_1'.tr,
+                        showLabelText: false,
+                        inputType: TextInputType.number,
+                        controller: _maxSnippetController,
+                      ),
+                    ),
+                    const SizedBox(height: Dimensions.paddingSizeDefault),
+                    AddItemAdaptiveRow(
+                      leading: MetaSeoItem(
                           title: 'max_video_preview'.tr,
                           value: storeController.maxVideoPreview == '1' ? true : false,
                           callback: (bool? value){
                             storeController.setMaxVideoPreview(value! ? '1' : '0');
                           },
                         ),
-                        SizedBox(height: Dimensions.paddingSizeSmall),
-                        MetaSeoItem(
+                      trailing: CustomTextFieldWidget(
+                        hintText: 'ex_1'.tr,
+                        showLabelText: false,
+                        inputType: TextInputType.number,
+                        controller: _maxVideoPreviewController,
+                      ),
+                    ),
+                    const SizedBox(height: Dimensions.paddingSizeDefault),
+                    AddItemAdaptiveRow(
+                      leading: MetaSeoItem(
                           title: 'max_image_preview'.tr,
                           value: storeController.maxImagePreview == '1' ? true : false,
                           callback: (bool? value){
                             storeController.setMaxImagePreview(value! ? '1' : '0');
                           },
                         ),
-                      ]),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                    Expanded(
-                      flex: 2,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        SizedBox(
-                          height: 48,
-                          child: CustomTextFieldWidget(
-                            hintText: 'ex_1'.tr,
-                            showLabelText: false,
-                            inputType: TextInputType.number,
-                            controller: _maxSnippetController,
-                          ),
-                        ),
-                        SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        SizedBox(
-                          height: 48,
-                          child: CustomTextFieldWidget(
-                            hintText: 'ex_1'.tr,
-                            showLabelText: false,
-                            inputType: TextInputType.number,
-                            controller: _maxVideoPreviewController,
-                          ),
-                        ),
-                        SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Container(
-                          height: 48,
+                      trailing: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
                           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
                           decoration: BoxDecoration(
                             border: Border.all(color: Theme.of(context).disabledColor),
                             borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
                           ),
                           child: DropdownButton<String>(
+                            itemHeight: null,
                             icon: Icon(Icons.arrow_drop_down),
                             value: storeController.imagePreviewSelectedType,
                             items: storeController.imagePreviewType.map((String value) {
@@ -2771,10 +2660,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                             underline: const SizedBox(),
                           ),
                         ),
-
-                      ]),
                     ),
-
                   ]),
                 ),
               ),

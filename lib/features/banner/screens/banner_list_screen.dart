@@ -70,6 +70,12 @@ class _BannerListScreenState extends State<BannerListScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
               child: GetBuilder<BannerController>(builder: (bannerController) {
 
+                  if (bannerController.listLoadFailed) {
+                    return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text('request_failed'.tr),
+                      TextButton(onPressed: bannerController.getBannerList, child: Text('retry'.tr)),
+                    ]));
+                  }
                   return bannerController.storeBannerList != null ? bannerController.storeBannerList!.isNotEmpty ? ListView.builder(
                     physics: const BouncingScrollPhysics(),
                     itemCount: bannerController.storeBannerList!.length,

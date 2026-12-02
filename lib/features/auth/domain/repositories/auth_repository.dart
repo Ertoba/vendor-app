@@ -12,7 +12,13 @@ import 'package:sixam_mart_store/features/auth/domain/repositories/auth_reposito
 class AuthRepository implements AuthRepositoryInterface {
   final ApiClient apiClient;
   final SharedPreferences sharedPreferences;
-  AuthRepository({required this.apiClient, required this.sharedPreferences});
+  final FirebaseMessaging? _messagingOverride;
+  final Duration pushRegistrationTimeout;
+  AuthRepository({required this.apiClient, required this.sharedPreferences,
+    FirebaseMessaging? messaging, this.pushRegistrationTimeout = const Duration(seconds: 10),
+  }) : _messagingOverride = messaging;
+
+  FirebaseMessaging get _messaging => _messagingOverride ?? FirebaseMessaging.instance;
 
   @override
   Future<Response> login(String? email, String password, String type) async {
@@ -26,44 +32,79 @@ class AuthRepository implements AuthRepositoryInterface {
 
   @override
   Future<Response> updateToken() async {
-    String? deviceToken;
-    if (GetPlatform.isIOS) {
-      FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
-      NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(
+    final String sessionToken = getUserToken();
+    if (sessionToken.isEmpty || !isNotificationActive() || GetPlatform.isWeb) {
+      return const Response(statusCode: 204);
+    }
+    final _PushRegistrationAttempt attempt = _PushRegistrationAttempt(sessionToken);
+    try {
+      return await _registerDeviceToken(attempt).timeout(pushRegistrationTimeout);
+    } catch (_) {
+      return const Response(statusCode: 0, statusText: 'push_registration_unavailable');
+    } finally {
+      // Future.timeout cannot cancel a late Firebase result.
+      attempt.expired = true;
+    }
+  }
+
+  bool _canRegister(_PushRegistrationAttempt attempt) =>
+      !attempt.expired && getUserToken() == attempt.sessionToken && isNotificationActive();
+
+  Future<Response> _registerDeviceToken(_PushRegistrationAttempt attempt) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await _messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
+      if (!_canRegister(attempt)) return const Response(statusCode: 204);
+      final NotificationSettings settings = await _messaging.requestPermission(
         alert: true, announcement: false, badge: true, carPlay: false,
         criticalAlert: false, provisional: false, sound: true,
       );
-      if(settings.authorizationStatus == AuthorizationStatus.authorized) {
-        deviceToken = await _saveDeviceToken();
+      if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+          settings.authorizationStatus != AuthorizationStatus.provisional) {
+        return const Response(statusCode: 204);
       }
-    }else {
-      deviceToken = await _saveDeviceToken();
+      if (!_canRegister(attempt)) return const Response(statusCode: 204);
+      // APNs is unavailable for some sideloaded/personal-team installations.
+      final String? apnsToken = await _messaging.getAPNSToken();
+      if (apnsToken == null || apnsToken.isEmpty || !_canRegister(attempt)) {
+        return const Response(statusCode: 204);
+      }
     }
-    if(!GetPlatform.isWeb) {
-      FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
-      FirebaseMessaging.instance.subscribeToTopic(sharedPreferences.getString(AppConstants.zoneTopic)!);
-      FirebaseMessaging.instance.subscribeToTopic(AppConstants.maintenanceModeTopic);
+    final String? deviceToken = await _messaging.getToken();
+    if (deviceToken == null || deviceToken.isEmpty || !_canRegister(attempt)) {
+      return const Response(statusCode: 204);
     }
-    return await apiClient.postData(AppConstants.tokenUri, {"_method": "put", "token": getUserToken(), "fcm_token": deviceToken}, handleError: false);
-  }
-
-  Future<String?> _saveDeviceToken() async {
-    String? deviceToken = '';
-    if(!GetPlatform.isWeb) {
-      deviceToken = (await FirebaseMessaging.instance.getToken())!;
+    final Response response = await apiClient.postData(AppConstants.tokenUri, {
+      '_method': 'put', 'token': attempt.sessionToken, 'fcm_token': deviceToken,
+    }, handleError: false);
+    if (ApiClient.isSuccessCode(response.statusCode)) {
+      final Set<String> topics = {
+        AppConstants.topic, AppConstants.maintenanceModeTopic,
+        if (sharedPreferences.getString(AppConstants.zoneTopic)?.isNotEmpty == true)
+          sharedPreferences.getString(AppConstants.zoneTopic)!,
+      };
+      for (final String topic in topics) {
+        if (!_canRegister(attempt)) break;
+        try {
+          await _messaging.subscribeToTopic(topic);
+        } catch (_) {
+          // Topic registration is best effort; direct-token registration succeeded.
+        }
+      }
     }
-    if (kDebugMode) {
-      print('-----Device Token----- $deviceToken');
-    }
-    return deviceToken;
+    return response;
   }
 
   @override
   Future<bool> saveUserToken(String token, String zoneTopic, String type) async {
-    apiClient.updateHeader(token, sharedPreferences.getString(AppConstants.languageCode), null, type);
-    sharedPreferences.setString(AppConstants.zoneTopic, zoneTopic);
-    sharedPreferences.setString(AppConstants.type, type);
-    return await sharedPreferences.setString(AppConstants.token, token);
+    if (token.trim().isEmpty) return false;
+    final bool zoneSaved = await sharedPreferences.setString(AppConstants.zoneTopic, zoneTopic);
+    final bool typeSaved = await sharedPreferences.setString(AppConstants.type, type);
+    final bool tokenSaved = await sharedPreferences.setString(AppConstants.token, token);
+    if (zoneSaved && typeSaved && tokenSaved) {
+      apiClient.updateHeader(token, sharedPreferences.getString(AppConstants.languageCode), null, type);
+      return true;
+    }
+    return false;
   }
 
   @override
@@ -73,20 +114,36 @@ class AuthRepository implements AuthRepositoryInterface {
 
   @override
   bool isLoggedIn() {
-    return sharedPreferences.containsKey(AppConstants.token);
+    return getUserToken().trim().isNotEmpty;
   }
 
   @override
   Future<bool> clearSharedData() async {
-    if(!GetPlatform.isWeb) {
-      apiClient.postData(AppConstants.tokenUri, {"_method": "put", "token": getUserToken(), "fcm_token": '@'}, handleError: false);
-      FirebaseMessaging.instance.unsubscribeFromTopic(sharedPreferences.getString(AppConstants.zoneTopic)!);
-    }
+    final String oldToken = getUserToken();
+    final String? oldTopic = sharedPreferences.getString(AppConstants.zoneTopic);
+    final Map<String, String> oldHeaders = Map.of(apiClient.getHeader());
     await sharedPreferences.remove(AppConstants.token);
     await sharedPreferences.remove(AppConstants.userAddress);
     await sharedPreferences.remove(AppConstants.type);
     await sharedPreferences.remove(AppConstants.moduleType);
+    apiClient.updateHeader('', sharedPreferences.getString(AppConstants.languageCode), null, '');
+    if (!GetPlatform.isWeb && oldToken.isNotEmpty) {
+      unawaited(_clearPushRegistration(oldToken, oldTopic, oldHeaders));
+    }
     return true;
+  }
+
+  Future<void> _clearPushRegistration(String oldToken, String? oldTopic, Map<String, String> oldHeaders) async {
+    try {
+      await apiClient.postData(AppConstants.tokenUri, {
+        '_method': 'put', 'token': oldToken, 'fcm_token': '@',
+      }, headers: oldHeaders, handleError: false).timeout(pushRegistrationTimeout);
+      if (getUserToken().isEmpty && oldTopic != null && oldTopic.isNotEmpty) {
+        await _messaging.unsubscribeFromTopic(oldTopic).timeout(pushRegistrationTimeout);
+      }
+    } catch (_) {
+      // Local sign-out must not wait for Firebase/network cleanup.
+    }
   }
 
   @override
@@ -202,4 +259,10 @@ class AuthRepository implements AuthRepositoryInterface {
     throw UnimplementedError();
   }
 
+}
+
+class _PushRegistrationAttempt {
+  _PushRegistrationAttempt(this.sessionToken);
+  final String sessionToken;
+  bool expired = false;
 }

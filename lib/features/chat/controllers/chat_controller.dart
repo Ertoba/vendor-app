@@ -6,6 +6,7 @@ import 'package:sixam_mart_store/features/chat/domain/models/conversation_model.
 import 'package:sixam_mart_store/features/chat/domain/models/message_model.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/chat/domain/services/chat_service_interface.dart';
+import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 
 class ChatController extends GetxController implements GetxService {
   final ChatServiceInterface chatServiceInterface;
@@ -29,10 +30,10 @@ class ChatController extends GetxController implements GetxService {
   bool _isMe = false;
   bool get isMe => _isMe;
 
-  bool _isLoading= false;
+  bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  List <XFile>?_chatImage = [];
+  List<XFile>? _chatImage = [];
   List<XFile>? get chatImage => _chatImage;
 
   int? _pageSize;
@@ -49,30 +50,52 @@ class ChatController extends GetxController implements GetxService {
 
   MessageModel? _messageModel;
   MessageModel? get messageModel => _messageModel;
+  bool messagesLoadFailed = false;
+  bool conversationsLoadFailed = false;
+  int _messageRequest = 0;
 
   Future<void> getConversationList(int offset) async {
     _searchConversationModel = null;
-    ConversationsModel? conversationModel = await chatServiceInterface.getConversationList(offset);
-    if(conversationModel != null) {
-      if(offset == 1) {
-        _conversationModel = conversationModel;
-      }else {
-        _conversationModel!.totalSize = conversationModel.totalSize;
-        _conversationModel!.offset = conversationModel.offset;
-        _conversationModel!.conversations!.addAll(conversationModel.conversations!);
+    conversationsLoadFailed = false;
+    try {
+      ConversationsModel? conversationModel = await chatServiceInterface
+          .getConversationList(offset);
+      conversationsLoadFailed = conversationModel == null;
+      if (conversationModel != null) {
+        if (offset == 1 || _conversationModel == null) {
+          _conversationModel = conversationModel;
+        } else {
+          _conversationModel!.totalSize = conversationModel.totalSize;
+          _conversationModel!.offset = conversationModel.offset;
+          _conversationModel!.conversations!.addAll(
+            conversationModel.conversations!,
+          );
+        }
       }
+    } catch (_) {
+      conversationsLoadFailed = true;
+    } finally {
+      update();
     }
-    update();
   }
 
   Future<void> searchConversation(String name) async {
-    _searchConversationModel = ConversationsModel();
+    _searchConversationModel = null;
+    conversationsLoadFailed = false;
     update();
-    ConversationsModel? searchConversationModel = await chatServiceInterface.searchConversationList(name);
-    if(searchConversationModel != null) {
-      _searchConversationModel = searchConversationModel;
+    try {
+      ConversationsModel? searchConversationModel = await chatServiceInterface
+          .searchConversationList(name);
+      if (searchConversationModel != null) {
+        _searchConversationModel = searchConversationModel;
+      } else {
+        conversationsLoadFailed = true;
+      }
+    } catch (_) {
+      conversationsLoadFailed = true;
+    } finally {
+      update();
     }
-    update();
   }
 
   void removeSearchMode() {
@@ -80,71 +103,125 @@ class ChatController extends GetxController implements GetxService {
     update();
   }
 
-  Future<void> getMessages(int offset, NotificationBodyModel notificationBody, User? user, int? conversationID, {bool firstLoad = false}) async {
-    if(firstLoad) {
+  Future<void> getMessages(
+    int offset,
+    NotificationBodyModel notificationBody,
+    User? user,
+    int? conversationID, {
+    bool firstLoad = false,
+  }) async {
+    final int request = ++_messageRequest;
+    messagesLoadFailed = false;
+    if (firstLoad) {
       _messageModel = null;
     }
-
-    MessageModel? messageModel = await chatServiceInterface.processGetMessage(offset, notificationBody, conversationID);
-
-    if (messageModel != null) {
-      if (offset == 1) {
-        if(Get.find<ProfileController>().profileModel == null) {
-          await Get.find<ProfileController>().getProfile();
+    try {
+      MessageModel? messageModel = await chatServiceInterface.processGetMessage(
+        offset,
+        notificationBody,
+        conversationID,
+      );
+      if (request != _messageRequest) return;
+      messagesLoadFailed = messageModel == null;
+      if (messageModel != null) {
+        if (offset == 1) {
+          _messageModel = messageModel;
+          if (_messageModel!.conversation == null && user != null) {
+            // Existing threads already carry both participants. An optional
+            // profile refresh must not hold their messages behind a spinner.
+            if (Get.find<ProfileController>().profileModel == null) {
+              await Get.find<ProfileController>().getProfile();
+              if (request != _messageRequest) return;
+            }
+            _messageModel!.conversation = Conversation(
+              sender: User(
+                id: Get.find<ProfileController>().profileModel?.id,
+                imageFullUrl:
+                    Get.find<ProfileController>().profileModel?.imageFullUrl,
+                fName: Get.find<ProfileController>().profileModel?.fName,
+                lName: Get.find<ProfileController>().profileModel?.lName,
+              ),
+              receiver: user,
+            );
+          } else if (_messageModel!.conversation != null &&
+              _messageModel!.conversation!.receiverType == 'vendor') {
+            User? receiver = _messageModel!.conversation!.receiver;
+            _messageModel!.conversation!.receiver =
+                _messageModel!.conversation!.sender;
+            _messageModel!.conversation!.sender = receiver;
+          }
+        } else if (_messageModel != null) {
+          _messageModel!.totalSize = messageModel.totalSize;
+          _messageModel!.offset = messageModel.offset;
+          _messageModel!.messages!.addAll(messageModel.messages!);
         }
-        _messageModel = messageModel;
-        if(_messageModel!.conversation == null && user != null) {
-          _messageModel!.conversation = Conversation(sender: User(
-            id: Get.find<ProfileController>().profileModel!.id, imageFullUrl: Get.find<ProfileController>().profileModel!.imageFullUrl,
-            fName: Get.find<ProfileController>().profileModel!.fName, lName: Get.find<ProfileController>().profileModel!.lName,
-          ), receiver: user);
-        }else if(_messageModel!.conversation != null && _messageModel!.conversation!.receiverType == 'vendor') {
-          User? receiver = _messageModel!.conversation!.receiver;
-          _messageModel!.conversation!.receiver = _messageModel!.conversation!.sender;
-          _messageModel!.conversation!.sender = receiver;
-        }
-      }else {
-        _messageModel!.totalSize = messageModel.totalSize;
-        _messageModel!.offset = messageModel.offset;
-        _messageModel!.messages!.addAll(messageModel.messages!);
+      }
+    } catch (_) {
+      if (request == _messageRequest) messagesLoadFailed = true;
+    } finally {
+      if (request == _messageRequest) {
+        update();
       }
     }
-    _isLoading = false;
-    update();
   }
 
-  Future<bool> sendMessage({required String message, required NotificationBodyModel? notificationBody, required int? conversationId}) async {
+  Future<bool> sendMessage({
+    required String message,
+    required NotificationBodyModel? notificationBody,
+    required int? conversationId,
+  }) async {
+    if (_isLoading) return false;
     bool isSuccess = false;
     _isLoading = true;
     update();
 
-    List<MultipartBody> chatImage = chatServiceInterface.processMultipartBody(_chatImage!);
-    MessageModel? messageModel = await chatServiceInterface.processSendMessage(notificationBody, chatImage, message, conversationId);
+    try {
+      List<MultipartBody> chatImage = chatServiceInterface.processMultipartBody(
+        _chatImage!,
+      );
+      final Conversation? conversation = _messageModel?.conversation;
+      final String? counterpartyType = conversation?.receiverType == 'vendor'
+          ? conversation?.senderType
+          : conversation?.receiverType;
+      final NotificationBodyModel? destination =
+          conversationId != null && counterpartyType != null
+          ? NotificationBodyModel(
+              type: counterpartyType,
+              conversationId: conversationId,
+            )
+          : notificationBody;
+      MessageModel? messageModel = await chatServiceInterface
+          .processSendMessage(destination, chatImage, message, conversationId);
 
-    if (messageModel != null) {
-      _imageFiles = [];
-      _chatImage = [];
-      _isSendButtonActive = false;
-      _isLoading = false;
-      _messageModel = messageModel;
-      if(_messageModel!.conversation != null && _messageModel!.conversation!.receiverType == 'vendor') {
-        User? receiver = _messageModel!.conversation!.receiver;
-        _messageModel!.conversation!.receiver = _messageModel!.conversation!.sender;
-        _messageModel!.conversation!.sender = receiver;
+      if (messageModel != null) {
+        _imageFiles = [];
+        _chatImage = [];
+        _isSendButtonActive = false;
+        _isLoading = false;
+        _messageModel = messageModel;
+        if (_messageModel!.conversation != null &&
+            _messageModel!.conversation!.receiverType == 'vendor') {
+          User? receiver = _messageModel!.conversation!.receiver;
+          _messageModel!.conversation!.receiver =
+              _messageModel!.conversation!.sender;
+          _messageModel!.conversation!.sender = receiver;
+        }
+        isSuccess = true;
       }
-      isSuccess = true;
+    } catch (_) {
+      showCustomSnackBar('request_failed'.tr);
+    } finally {
+      _isLoading = false;
+      update();
     }
-    _imageFiles = [];
-    _chatImage = [];
-    update();
     return isSuccess;
   }
 
   void pickImage(bool isRemove) async {
-    if(isRemove) {
+    if (isRemove) {
       _imageFiles = [];
       _chatImage = [];
-    }else {
+    } else {
       _imageFiles = await ImagePicker().pickMultiImage(imageQuality: 40);
       if (_imageFiles != null) {
         _chatImage = imageFiles;
@@ -154,7 +231,7 @@ class ChatController extends GetxController implements GetxService {
     update();
   }
 
-  void removeImage(int index){
+  void removeImage(int index) {
     chatImage!.removeAt(index);
     update();
   }
@@ -174,5 +251,4 @@ class ChatController extends GetxController implements GetxService {
   void setIsMe(bool value) {
     _isMe = value;
   }
-
 }

@@ -28,7 +28,7 @@ class MetaSeoItem extends StatelessWidget {
           ),
           const SizedBox(width: Dimensions.paddingSizeSmall),
 
-          Flexible(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color))),
+          Flexible(child: Text(title, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color))),
           SizedBox(width: message != null ? Dimensions.paddingSizeSmall : 0),
 
           message != null ? CustomToolTip(

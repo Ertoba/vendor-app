@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
@@ -21,16 +22,19 @@ class ApiClient extends GetxService {
   static const String noInternetMessage =
       'Connection to API server failed due to internet connection';
   final int timeoutInSeconds = 30;
+  final Duration multipartTimeout;
+  final http.Client Function() _multipartClientFactory;
 
   String? token;
   String? type;
   late Map<String, String> _mainHeaders;
 
-  ApiClient({required this.appBaseUrl, required this.sharedPreferences}) {
+  ApiClient({required this.appBaseUrl, required this.sharedPreferences,
+    this.multipartTimeout = const Duration(minutes: 2),
+    http.Client Function()? multipartClientFactory,
+  }) : _multipartClientFactory = multipartClientFactory ?? http.Client.new {
     token = sharedPreferences.getString(AppConstants.token);
     type = sharedPreferences.getString(AppConstants.type);
-    debugPrint('Token: $token');
-    debugPrint('Type: $type');
     updateHeader(
       token,
       sharedPreferences.getString(AppConstants.languageCode),
@@ -57,6 +61,10 @@ class ApiClient extends GetxService {
 
   Map<String, String> getHeader() => _mainHeaders;
 
+  static bool isSensitiveEndpoint(String uri) =>
+      uri.startsWith('/api/v1/auth/') || uri.startsWith('/api/v1/ai/') ||
+      uri.split('?').first == AppConstants.tokenUri;
+
   Future<Response> getData(
     String uri, {
     Map<String, dynamic>? query,
@@ -64,7 +72,7 @@ class ApiClient extends GetxService {
     bool handleError = true,
   }) async {
     try {
-      debugPrint('====> API Call: $uri\nHeader: $_mainHeaders');
+      debugPrint('====> API Call: ${isSensitiveEndpoint(uri) ? '[authentication]' : uri}');
       http.Response response = await http
           .get(Uri.parse(appBaseUrl + uri), headers: headers ?? _mainHeaders)
           .timeout(Duration(seconds: timeoutInSeconds));
@@ -81,9 +89,7 @@ class ApiClient extends GetxService {
     bool handleError = true,
   }) async {
     try {
-      debugPrint('====> API Call: $uri\nHeader: $_mainHeaders');
-      debugPrint('====> API Body: $body');
-      debugPrint('===check=> API Body: ${body.runtimeType}');
+      debugPrint('====> API Call: ${isSensitiveEndpoint(uri) ? '[authentication]' : uri}');
       http.Response response = await http
           .post(
             Uri.parse(appBaseUrl + uri),
@@ -106,14 +112,15 @@ class ApiClient extends GetxService {
     Map<String, String>? headers,
     bool handleError = true,
   }) async {
+    final abort = Completer<void>();
+    http.Client? uploadClient;
+    bool sent = false;
     try {
-      debugPrint('====> API Call: $uri\nHeader: $_mainHeaders');
-      debugPrint(
-        '====> API Body: $body with ${multipartBody.length} and multipart ${multipartDocument?.length}',
-      );
-      http.MultipartRequest request = http.MultipartRequest(
+      debugPrint('====> API Call: ${isSensitiveEndpoint(uri) ? '[authentication]' : uri}');
+      final request = http.AbortableMultipartRequest(
         'POST',
         Uri.parse(appBaseUrl + uri),
+        abortTrigger: abort.future,
       );
       request.headers.addAll(headers ?? _mainHeaders);
       for (MultipartBody multipart in multipartBody) {
@@ -157,12 +164,25 @@ class ApiClient extends GetxService {
       }
 
       request.fields.addAll(body);
-      http.Response response = await http.Response.fromStream(
-        await request.send(),
-      );
+      uploadClient = _multipartClientFactory();
+      sent = true;
+      final http.Response response = await uploadClient.send(request)
+          .then(http.Response.fromStream).timeout(multipartTimeout, onTimeout: () {
+        if (!abort.isCompleted) abort.complete();
+        uploadClient?.close();
+        throw TimeoutException('Multipart response deadline exceeded');
+      });
       return handleResponse(response, uri, handleError);
-    } catch (e) {
-      return const Response(statusCode: 1, statusText: noInternetMessage);
+    } catch (_) {
+      // Aborting transport cannot undo a write already committed by the server.
+      // Never retry mutations automatically or describe an unknown result as a
+      // confirmed failure; the user must check the refreshed list first.
+      final failure = Response(statusCode: 0,
+        statusText: sent ? 'upload_result_unknown'.tr : noInternetMessage);
+      if (handleError) ApiChecker.checkApi(failure);
+      return failure;
+    } finally {
+      uploadClient?.close();
     }
   }
 
@@ -173,8 +193,7 @@ class ApiClient extends GetxService {
     bool handleError = true,
   }) async {
     try {
-      debugPrint('====> API Call: $uri\nHeader: $_mainHeaders');
-      debugPrint('====> API Body: $body');
+      debugPrint('====> API Call: ${isSensitiveEndpoint(uri) ? '[authentication]' : uri}');
       http.Response response = await http
           .put(
             Uri.parse(appBaseUrl + uri),
@@ -194,7 +213,7 @@ class ApiClient extends GetxService {
     bool handleError = true,
   }) async {
     try {
-      debugPrint('====> API Call: $uri\nHeader: $_mainHeaders');
+      debugPrint('====> API Call: ${isSensitiveEndpoint(uri) ? '[authentication]' : uri}');
       http.Response response = await http
           .delete(Uri.parse(appBaseUrl + uri), headers: headers ?? _mainHeaders)
           .timeout(Duration(seconds: timeoutInSeconds));
@@ -254,7 +273,9 @@ class ApiClient extends GetxService {
       response0 = const Response(statusCode: 0, statusText: noInternetMessage);
     }
     log(
-      '====> API Response: [${response0.statusCode}] $uri\n${response0.body}',
+      isSensitiveEndpoint(uri)
+          ? '====> Authentication response: [${response0.statusCode}]'
+          : '====> API Response: [${response0.statusCode}] $uri',
     );
     if (handleError) {
       if (isSuccessCode(response0.statusCode)) {

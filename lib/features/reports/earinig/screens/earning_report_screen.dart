@@ -5,6 +5,7 @@ import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart'
 import 'package:sixam_mart_store/features/reports/controllers/report_controller.dart';
 import 'package:sixam_mart_store/features/reports/domain/enum/filter_type.dart';
 import 'package:sixam_mart_store/features/reports/domain/models/earning_report_model.dart';
+import 'package:sixam_mart_store/features/reports/domain/utils/earning_label_helper.dart';
 import 'package:sixam_mart_store/features/reports/earinig/widgets/earning_card_widget.dart';
 import 'package:sixam_mart_store/features/reports/earinig/widgets/earning_sources_bottom_sheet.dart';
 import 'package:sixam_mart_store/features/reports/earinig/widgets/earning_trend_chart.dart';
@@ -408,7 +409,7 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
                                                 borderRadius:  BorderRadius.circular(Dimensions.radiusSmall)
                                             ),
                                             child: Text(
-                                              data.badge!,
+                                              EarningLabelHelper.label(data.badge ?? ''),
                                               style: robotoRegular.copyWith(color: !isExpense ? earningColor : Theme.of(context).colorScheme.error, fontSize: Dimensions.fontSizeExtraSmall),)
                                         ),
                                         const SizedBox(height: Dimensions.paddingSizeExtraSmall),

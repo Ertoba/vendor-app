@@ -10,7 +10,10 @@ class LabelWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(clipBehavior: Clip.none, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+
+      Text(labelText, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
+      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
 
       Container(
         padding: padding,
@@ -19,15 +22,6 @@ class LabelWidget extends StatelessWidget {
           borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
         ),
         child: child,
-      ),
-
-      Positioned(
-        left: 10, top: -15,
-        child: Container(
-          decoration: BoxDecoration(color: Theme.of(context).cardColor),
-          padding: const EdgeInsets.all(5),
-          child: Text(labelText, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
-        ),
       ),
 
     ]);

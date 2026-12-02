@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -44,6 +45,7 @@ class _CustomDropdownButtonState extends State<CustomDropdownButton> {
 
   @override
   Widget build(BuildContext context) {
+    final itemHeight = math.max(48.0, MediaQuery.textScalerOf(context).scale(Dimensions.fontSizeLarge) * 2.6);
     return Container(
       decoration: BoxDecoration(
         color: widget.backgroundColor ?? Theme.of(context).cardColor,
@@ -62,6 +64,8 @@ class _CustomDropdownButtonState extends State<CustomDropdownButton> {
         ),
         hint: Text(
           widget.hintText ?? 'select_an_option'.tr,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: robotoRegular.copyWith(color: Colors.grey),
         ),
         value: widget.selectedValue,
@@ -88,8 +92,9 @@ class _CustomDropdownButtonState extends State<CustomDropdownButton> {
         onChanged: widget.onChanged,
         onSaved: widget.onSaved,
         selectedItemBuilder: widget.selectedItemBuilder,
-        buttonStyleData: const ButtonStyleData(
-          padding: EdgeInsets.only(right: 8),
+        buttonStyleData: ButtonStyleData(
+          height: itemHeight,
+          padding: const EdgeInsetsDirectional.only(end: 8),
         ),
         iconStyleData: IconStyleData(
           icon: Icon(Icons.arrow_drop_down, color: Theme.of(context).disabledColor, size: 30),
@@ -100,8 +105,9 @@ class _CustomDropdownButtonState extends State<CustomDropdownButton> {
             borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
           ),
         ),
-        menuItemStyleData: const MenuItemStyleData(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+        menuItemStyleData: MenuItemStyleData(
+          height: itemHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
       ),
     );

@@ -11,7 +11,7 @@ class ApiChecker {
       Get.offAllNamed(RouteHelper.getSignInRoute());
       return;
     }
-    showCustomSnackBar(error.message);
+    showCustomSnackBar(error.message.tr);
   }
 
   static void checkApi(Response response) {
@@ -19,7 +19,7 @@ class ApiChecker {
       Get.find<AuthController>().clearSharedData();
       Get.offAllNamed(RouteHelper.getSignInRoute());
     }else {
-      showCustomSnackBar(response.statusText);
+      showCustomSnackBar(response.statusText?.tr);
     }
   }
 }

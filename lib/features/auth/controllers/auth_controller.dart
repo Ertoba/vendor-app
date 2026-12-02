@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:sixam_mart_store/api/api_client.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
@@ -16,7 +17,8 @@ import 'package:sixam_mart_store/helper/route_helper.dart';
 
 class AuthController extends GetxController implements GetxService {
   final AuthServiceInterface authServiceInterface;
-  AuthController({required this.authServiceInterface}){
+  final Duration loginRequestTimeout;
+  AuthController({required this.authServiceInterface, this.loginRequestTimeout = const Duration(seconds: 35)}){
     _notification = authServiceInterface.isNotificationActive();
   }
 
@@ -93,13 +95,21 @@ class AuthController extends GetxController implements GetxService {
   String? get tinExpireDate => _tinExpireDate;
 
   Future<ResponseModel?> login(String? email, String password, String type) async {
+    if (_isLoading) return null;
     _isLoading = true;
     update();
-    Response response = await authServiceInterface.login(email, password, type);
-    ResponseModel? responseModel = await authServiceInterface.manageLogin(response, type);
-    _isLoading = false;
-    update();
-    return responseModel;
+    try {
+      final Response response = await authServiceInterface.login(email, password, type)
+          .timeout(loginRequestTimeout);
+      return await authServiceInterface.manageLogin(response, type);
+    } on TimeoutException {
+      return ResponseModel(false, 'try_again'.tr);
+    } catch (_) {
+      return ResponseModel(false, 'something_went_wrong'.tr);
+    } finally {
+      _isLoading = false;
+      update();
+    }
   }
 
   void pickImageForReg(bool isLogo, bool isRemove) async {

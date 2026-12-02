@@ -1,3 +1,5 @@
+import 'package:sixam_mart_store/helper/data_parser_helper.dart';
+
 class ConversationsModel {
   int? totalSize;
   int? limit;
@@ -24,8 +26,8 @@ class ConversationsModel {
       '${page != null ? page['current_page'] : json['offset']}',
     );
     final dynamic rows = json['data'] ?? json['conversation'];
+    conversations = <Conversation>[];
     if (rows is List) {
-      conversations = <Conversation>[];
       for (final dynamic v in rows) {
         conversations!.add(Conversation.fromJson(v));
       }
@@ -76,13 +78,24 @@ class Conversation {
   });
 
   Conversation.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    senderId = json['sender_id'];
+    id = DataParserHelper.parseInt(json['id'], keepDefaultZero: false);
+    senderId = DataParserHelper.parseInt(
+      json['sender_id'],
+      keepDefaultZero: false,
+    );
     senderType = json['sender_type'];
-    receiverId = json['receiver_id'];
+    receiverId = DataParserHelper.parseInt(
+      json['receiver_id'],
+      keepDefaultZero: false,
+    );
     receiverType = json['receiver_type'];
-    unreadMessageCount = json['unread_message_count'];
-    lastMessageId = json['last_message_id'];
+    unreadMessageCount = DataParserHelper.parseInt(
+      json['unread_message_count'],
+    );
+    lastMessageId = DataParserHelper.parseInt(
+      json['last_message_id'],
+      keepDefaultZero: false,
+    );
     lastMessageTime = json['last_message_time'];
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
@@ -147,15 +160,21 @@ class User {
   });
 
   User.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = DataParserHelper.parseInt(json['id'], keepDefaultZero: false);
     fName = json['f_name'];
     lName = json['l_name'];
     phone = json['phone'];
     email = json['email'];
     imageFullUrl = json['image_full_url'];
-    userId = json['user_id'];
-    vendorId = json['vendor_id'];
-    deliveryManId = json['deliveryman_id'];
+    userId = DataParserHelper.parseInt(json['user_id'], keepDefaultZero: false);
+    vendorId = DataParserHelper.parseInt(
+      json['vendor_id'],
+      keepDefaultZero: false,
+    );
+    deliveryManId = DataParserHelper.parseInt(
+      json['deliveryman_id'],
+      keepDefaultZero: false,
+    );
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
   }
@@ -193,11 +212,17 @@ class LastMessage {
   });
 
   LastMessage.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    conversationId = json['conversation_id'];
-    senderId = json['sender_id'];
+    id = DataParserHelper.parseInt(json['id'], keepDefaultZero: false);
+    conversationId = DataParserHelper.parseInt(
+      json['conversation_id'],
+      keepDefaultZero: false,
+    );
+    senderId = DataParserHelper.parseInt(
+      json['sender_id'],
+      keepDefaultZero: false,
+    );
     message = json['message'];
-    isSeen = json['is_seen'];
+    isSeen = DataParserHelper.parseInt(json['is_seen']);
   }
 
   Map<String, dynamic> toJson() {
