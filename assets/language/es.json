@@ -362,6 +362,7 @@
   "minimum_processing_time": "Tiempo mínimo de procesamiento (minutos)",
   "enter_minimum_processing_time": "Ingrese el tiempo mínimo de procesamiento",
   "unit": "Unidad",
+  "without_unit": "Sin unidad",
   "add_an_unit": "Agregar una unidad",
   "images": "Imágenes",
   "stock": "Existencias",

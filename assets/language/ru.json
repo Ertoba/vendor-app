@@ -366,6 +366,7 @@
   "minimum_processing_time": "Минимальное время обработки (минуты)",
   "enter_minimum_processing_time": "Введите минимальное время обработки",
   "unit": "Единица",
+  "without_unit": "Без единицы измерения",
   "add_an_unit": "Добавить единицу",
   "images": "Изображения",
   "stock": "Склад",

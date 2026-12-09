@@ -1224,12 +1224,14 @@ class StoreController extends GetxController implements GetxService {
   }
 
   Future<void> getUnitList(Item? item) async {
-    _unitIndex = 0;
-    List<UnitModel>? unitList = await storeServiceInterface.getUnitList();
-    if(unitList != null) {
-      _unitList = [];
-      _unitList!.addAll(unitList);
-      _unitIndex = storeServiceInterface.setUnitIndex(_unitList, item, _unitIndex!);
+    final bool unitOptional = _isTechnicalStore;
+    _unitIndex = unitOptional ? null : 0;
+    _unitList = null;
+    final List<UnitModel>? units = await storeServiceInterface.getUnitList();
+    if (units != null) {
+      _unitList = units;
+      final int index = storeServiceInterface.setUnitIndex(units, item, unitOptional ? -1 : 0);
+      _unitIndex = index < 0 ? null : index;
     }
     update();
   }
@@ -1380,7 +1382,7 @@ class StoreController extends GetxController implements GetxService {
     }
   }
 
-  void setUnitIndex(int index, bool notify) {
+  void setUnitIndex(int? index, bool notify) {
     _unitIndex = index;
     if(notify) {
       update();

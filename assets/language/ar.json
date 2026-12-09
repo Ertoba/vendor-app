@@ -362,6 +362,7 @@
   "minimum_processing_time": "الحد الأدنى لوقت المعالجة (دقيقة)",
   "enter_minimum_processing_time": "أدخل الحد الأدنى من وقت المعالجة",
   "unit": "وحدة",
+  "without_unit": "بدون وحدة",
   "add_an_unit": "أضف وحدة",
   "images": "الصور",
   "stock": "مخزون",

@@ -366,6 +366,7 @@
   "minimum_processing_time": "მინ. დამუშავების დრო (წუთი)",
   "enter_minimum_processing_time": "შეიყვანეთ მინ. დამუშავების დრო",
   "unit": "ერთეული",
+  "without_unit": "ერთეულის გარეშე",
   "add_an_unit": "ერთეულის დამატება",
   "images": "სურათები",
   "stock": "მარაგი",

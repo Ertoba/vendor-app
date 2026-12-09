@@ -462,7 +462,8 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
     final String? variationError = _validateVariationAndStock(storeController: storeController, discount: discount);
     if (variationError != null) {
       return variationError;
-    } else if (_module!.unit! && storeController.unitIndex == null) {
+    } else if (_module!.unit! && storeController.unitIndex == null &&
+        (!isEcommerce || (storeController.unitList == null && widget.item?.unitType?.isNotEmpty == true))) {
       return 'add_an_unit'.tr;
     } else if (maxOrderQuantity < 0) {
       return 'maximum_item_order_quantity_can_not_be_negative'.tr;
@@ -701,8 +702,12 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
       _item.addOns!.add(Get.find<AddonController>().addonList![index]);
     }
 
-    if (_module!.unit! && storeController.unitList != null && storeController.unitList!.isNotEmpty) {
-      _item.unitType = storeController.unitList![storeController.unitIndex!].id.toString();
+    final int? unitIndex = storeController.unitIndex;
+    final units = storeController.unitList;
+    if (_module!.unit! && unitIndex != null && units != null && unitIndex < units.length) {
+      _item.unitType = units[unitIndex].id.toString();
+    } else if (isEcommerce) {
+      _item.unitType = null;
     }
 
     if (_module.stock!) {
@@ -885,7 +890,16 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
           return GetBuilder<AiController>(builder: (aiController) {
             return GetBuilder<StoreController>(builder: (storeController) {
 
-              List<DropdownItem<int>> unitList = [];
+              List<DropdownItem<int>> unitList = [
+                if (isEcommerce)
+                  DropdownItem<int>(
+                    value: -1,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Text('without_unit'.tr),
+                    ),
+                  ),
+              ];
               if(storeController.unitList != null) {
                 for(int i = 0; i<storeController.unitList!.length; i++) {
                   unitList.add(DropdownItem<int>(value: i, child: SizedBox(
@@ -2104,7 +2118,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                 ),
                 child: CustomDropdown(
                   onChange: (int? value, int index) {
-                    storeController.setUnitIndex(value!, true);
+                    storeController.setUnitIndex(value == -1 ? null : value, true);
                   },
                   dropdownButtonStyle: DropdownButtonStyle(
                     height: 45,
@@ -2125,7 +2139,12 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                   child: Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: Text(
-                      widget.item != null && storeController.unitList != null && storeController.unitList!.isNotEmpty ? storeController.unitList![storeController.unitIndex!].unit!.tr : 'unit'.tr,
+                      (isEcommerce || widget.item != null) &&
+                              storeController.unitIndex != null &&
+                              storeController.unitList != null &&
+                              storeController.unitIndex! < storeController.unitList!.length
+                          ? storeController.unitList![storeController.unitIndex!].unit!.tr
+                          : (isEcommerce ? 'without_unit' : 'unit').tr,
                       style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeLarge),
                     ),
                   ),

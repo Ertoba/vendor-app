@@ -362,6 +362,7 @@
   "minimum_processing_time": "মিনিমাম প্রসেসিং টাইম (মিনিট)",
   "enter_minimum_processing_time": "মিনিমাম প্রসেসিং টাইম এন্ট্রি করুন",
   "unit": "ইউনিট",
+  "without_unit": "একক ছাড়া",
   "add_an_unit": "একটি ইউনিট যোগ করুন",
   "images": "ইমেজ",
   "stock": "স্টক",

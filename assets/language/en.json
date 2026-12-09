@@ -366,6 +366,7 @@
   "minimum_processing_time": "Minimum Processing Time (Minute)",
   "enter_minimum_processing_time": "Enter minimum Processing Time",
   "unit": "Unit",
+  "without_unit": "Without a unit",
   "add_an_unit": "Add an unit",
   "images": "Images",
   "stock": "Stock",
