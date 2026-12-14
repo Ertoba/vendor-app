@@ -4,7 +4,7 @@ import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/network_video_preview_widget.dart';
 import 'package:sixam_mart_store/features/reels/domain/models/reel_model.dart';
-import 'package:sixam_mart_store/helper/date_converter_helper.dart';
+import 'package:sixam_mart_store/features/reels/reel_presentation.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -12,19 +12,10 @@ class ReelDetailsScreen extends StatelessWidget {
   final Reel reel;
   const ReelDetailsScreen({super.key, required this.reel});
 
-  String _formatCount(int count) {
-    if (count >= 1000000) {
-      return '${(count / 1000000).toStringAsFixed(1)}M';
-    } else if (count >= 1000) {
-      return '${(count / 1000).toStringAsFixed(1)}K';
-    }
-    return count.toString();
-  }
-
   String _formatDate(String? raw) {
     if (raw == null || raw.isEmpty) return 'always_visible'.tr;
     try {
-      return DateConverterHelper.convertDateToDate(raw);
+      return ReelPresentation.detailDate(raw);
     } catch (_) {
       return raw;
     }
@@ -267,7 +258,7 @@ class ReelDetailsScreen extends StatelessWidget {
               context,
               icon: Icons.remove_red_eye_outlined,
               label: 'views'.tr,
-              value: _formatCount(reel.totalViews ?? 0),
+              value: ReelPresentation.count(reel.totalViews ?? 0),
             ),
           ),
           Container(
@@ -280,7 +271,7 @@ class ReelDetailsScreen extends StatelessWidget {
               context,
               icon: Icons.thumb_up_off_alt_outlined,
               label: 'likes'.tr,
-              value: _formatCount(reel.totalLikes ?? 0),
+              value: ReelPresentation.count(reel.totalLikes ?? 0),
             ),
           ),
           Container(
@@ -293,7 +284,7 @@ class ReelDetailsScreen extends StatelessWidget {
               context,
               icon: Icons.store_mall_directory_outlined,
               label: 'store_visits'.tr,
-              value: _formatCount(reel.totalStoreVisits ?? 0),
+              value: ReelPresentation.count(reel.totalStoreVisits ?? 0),
             ),
           ),
         ],

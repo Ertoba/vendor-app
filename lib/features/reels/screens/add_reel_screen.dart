@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart';
@@ -13,12 +14,12 @@ import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/reels/controllers/reels_controller.dart';
 import 'package:sixam_mart_store/features/reels/domain/models/reel_model.dart';
+import 'package:sixam_mart_store/features/reels/reel_presentation.dart';
 import 'package:sixam_mart_store/features/reels/widgets/reel_item_selector_widget.dart';
 import 'package:sixam_mart_store/features/reels/widgets/reel_preview_dialog_widget.dart';
 import 'package:sixam_mart_store/features/rental_module/provider/domain/models/vehicle_list_model.dart' as vehicle_model;
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
-import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/image_size_checker.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
@@ -138,8 +139,8 @@ class _AddReelScreenState extends State<AddReelScreen> with TickerProviderStateM
           DateTime start = DateTime.parse(reel.startDate!);
           DateTime end = DateTime.parse(reel.endDate!);
           _selectedDateRange = DateTimeRange(start: start, end: end);
-          String firstDate = DateConverterHelper.stringToMDY(start.toString());
-          String lastDate = DateConverterHelper.stringToMDY(end.toString());
+          String firstDate = ReelPresentation.scheduleDate(start.toString());
+          String lastDate = ReelPresentation.scheduleDate(end.toString());
           _dateRangeController.text = '$firstDate - $lastDate';
         } catch (_) {}
       }
@@ -331,7 +332,9 @@ class _AddReelScreenState extends State<AddReelScreen> with TickerProviderStateM
         Text('reel_validation'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
         const SizedBox(height: Dimensions.paddingSizeExtraSmall),
         Text(
-          'here_you_can_setup_the_food_information'.tr,
+          ReelPresentation.isGeorgian
+              ? 'reel_schedule_hint'.tr
+              : 'here_you_can_setup_the_food_information'.tr,
           style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
         ),
         const SizedBox(height: Dimensions.paddingSizeDefault),
@@ -366,19 +369,37 @@ class _AddReelScreenState extends State<AddReelScreen> with TickerProviderStateM
 
           InkWell(
             onTap: () async {
+              final today = DateUtils.dateOnly(DateTime.now());
+              final savedRange = _selectedDateRange;
+              // A previously scheduled reel may already be live. The picker
+              // still only accepts today onward; canceling leaves its dates as-is.
+              final initialRange = savedRange == null || savedRange.end.isBefore(today)
+                  ? null
+                  : DateTimeRange(
+                      start: savedRange.start.isBefore(today) ? today : savedRange.start,
+                      end: savedRange.end,
+                    );
               DateTimeRange? dateTimeRange = await showDateRangePicker(
                 initialEntryMode: DatePickerEntryMode.calendar,
                 context: context,
-                firstDate: DateTime.now(),
+                firstDate: today,
                 lastDate: DateTime(3000),
-                currentDate: DateTime.now(),
-                initialDateRange: _selectedDateRange,
+                currentDate: today,
+                initialDateRange: initialRange,
+                builder: ReelPresentation.isGeorgian
+                    ? (context, child) => Localizations.override(
+                          context: context,
+                          locale: const Locale('ka'),
+                          delegates: GlobalMaterialLocalizations.delegates,
+                          child: child,
+                        )
+                    : null,
               );
 
-              if (dateTimeRange != null) {
+              if (mounted && dateTimeRange != null) {
                 _selectedDateRange = dateTimeRange;
-                String firstDate = DateConverterHelper.stringToMDY(dateTimeRange.start.toString());
-                String lastDate = DateConverterHelper.stringToMDY(dateTimeRange.end.toString());
+                String firstDate = ReelPresentation.scheduleDate(dateTimeRange.start.toString());
+                String lastDate = ReelPresentation.scheduleDate(dateTimeRange.end.toString());
                 _dateRangeController.text = '$firstDate - $lastDate';
                 setState(() {});
               }
@@ -445,7 +466,7 @@ class _AddReelScreenState extends State<AddReelScreen> with TickerProviderStateM
         Row(
           children: [
             Flexible(child: Text('upload_thumbnail_image'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge))),
-            Text(' *'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).colorScheme.error)),
+            Text(' *', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).colorScheme.error)),
           ],
         ),
         const SizedBox(height: Dimensions.paddingSizeExtraSmall),
@@ -499,14 +520,16 @@ class _AddReelScreenState extends State<AddReelScreen> with TickerProviderStateM
     final reelsModule = Get.find<SplashController>().configModel!.reelsModule;
     final int maxSizeMb = reelsModule?.reelsMaxUploadSizeMb ?? 50;
     final int maxDuration = reelsModule?.reelsMaxDuration ?? 50;
-    final String durationUnit = reelsModule?.reelsMaxDurationUnit ?? 'min';
+    final String durationUnit = ReelPresentation.durationUnit(
+      reelsModule?.reelsMaxDurationUnit ?? 'min',
+    );
 
     return _sectionCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(
           children: [
             Flexible(child: Text('upload_a_file'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge))),
-            Text(' *'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).colorScheme.error)),
+            Text(' *', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).colorScheme.error)),
           ],
         ),
         const SizedBox(height: Dimensions.paddingSizeExtraSmall),
@@ -516,7 +539,7 @@ class _AddReelScreenState extends State<AddReelScreen> with TickerProviderStateM
         ),
         const SizedBox(height: 2),
         Text(
-          '${'max_size'.tr}: $maxSizeMb MB · ${'max_duration'.tr}: $maxDuration $durationUnit (9:16 ${'recommended'.tr})',
+          '${'max_size'.tr}: $maxSizeMb ${ReelPresentation.sizeUnit} · ${'max_duration'.tr}: $maxDuration $durationUnit (9:16 ${'recommended'.tr})',
           style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
         ),
         const SizedBox(height: Dimensions.paddingSizeDefault),
@@ -713,7 +736,7 @@ class _AddReelScreenState extends State<AddReelScreen> with TickerProviderStateM
       final double fileSizeInMb = fileSizeInBytes / (1024 * 1024);
 
       if (fileSizeInMb > maxSizeMb) {
-        showCustomSnackBar('${'video_size_exceeds'.tr} $maxSizeMb MB');
+        showCustomSnackBar('${'video_size_exceeds'.tr} $maxSizeMb ${ReelPresentation.sizeUnit}');
         return;
       }
 

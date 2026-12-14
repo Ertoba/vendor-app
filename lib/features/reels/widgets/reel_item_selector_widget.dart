@@ -69,7 +69,7 @@ class ReelItemSelectorWidget extends StatelessWidget {
     }
     return RichText(
       text: TextSpan(
-        text: isRental == true ? 'Select_vehicle': 'select_item'.tr,
+        text: isRental == true ? 'Select_vehicle'.tr : 'select_item'.tr,
         style: robotoRegular.copyWith(color: Theme.of(context).hintColor),
         children: [
           TextSpan(text: ' *', style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error)),

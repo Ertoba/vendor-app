@@ -4,6 +4,7 @@ import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_ink_well_widget.dart';
 import 'package:sixam_mart_store/features/reels/controllers/reels_controller.dart';
 import 'package:sixam_mart_store/features/reels/domain/models/reel_model.dart';
+import 'package:sixam_mart_store/features/reels/reel_presentation.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
@@ -14,15 +15,6 @@ class ReelCardWidget extends StatelessWidget {
   final VoidCallback? onTap;
 
   const ReelCardWidget({super.key, required this.reel, this.onTap});
-
-  String _formatCount(int count) {
-    if (count >= 1000000) {
-      return '${(count / 1000000).toStringAsFixed(1)}M';
-    } else if (count >= 1000) {
-      return '${(count / 1000).toStringAsFixed(1)}K';
-    }
-    return count.toString();
-  }
 
   Color _statusColor(BuildContext context) {
     switch (reel.reelStatusLabel) {
@@ -198,7 +190,7 @@ class ReelCardWidget extends StatelessWidget {
           context,
           icon: Icons.remove_red_eye_outlined,
           label: 'views'.tr,
-          value: _formatCount(reel.totalViews ?? 0),
+          value: ReelPresentation.count(reel.totalViews ?? 0),
         ),
         Container(
           height: 30, width: 2, color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
@@ -208,7 +200,7 @@ class ReelCardWidget extends StatelessWidget {
           context,
           icon: Icons.favorite_border,
           label: 'likes'.tr,
-          value: _formatCount(reel.totalLikes ?? 0),
+          value: ReelPresentation.count(reel.totalLikes ?? 0),
         ),
         Container(
           height: 30, width: 2, color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
@@ -218,7 +210,7 @@ class ReelCardWidget extends StatelessWidget {
           context,
           icon: Icons.store_mall_directory_outlined,
           label: 'visits'.tr,
-          value: _formatCount(reel.totalStoreVisits ?? 0),
+          value: ReelPresentation.count(reel.totalStoreVisits ?? 0),
         ),
       ],
     );

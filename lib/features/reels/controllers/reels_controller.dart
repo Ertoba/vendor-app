@@ -8,6 +8,7 @@ import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/reels/domain/models/reel_model.dart';
+import 'package:sixam_mart_store/features/reels/reel_presentation.dart';
 import 'package:sixam_mart_store/features/reels/domain/services/reel_service_interface.dart';
 import 'package:sixam_mart_store/features/rental_module/provider/controllers/provider_controller.dart';
 import 'package:sixam_mart_store/features/rental_module/provider/domain/models/vehicle_list_model.dart' as vehicle_model;
@@ -296,17 +297,20 @@ class ReelsController extends GetxController implements GetxService {
       getReelsList('1', _type);
       Get.back();
       showCustomSnackBar(
-        response.body?['message'] ?? (isUpdate ? 'reel_updated_successfully' : 'reel_created_successfully').tr,
+        ReelPresentation.feedback(
+          response.body?['message'],
+          isUpdate ? 'reel_updated_successfully' : 'reel_created_successfully',
+        ),
         isError: false,
       );
     } else {
       if (response.body != null && response.body['errors'] != null) {
         List errors = response.body['errors'];
         if (errors.isNotEmpty) {
-          showCustomSnackBar(errors[0]['message']);
+          showCustomSnackBar(ReelPresentation.feedback(errors[0]['message'], 'something_went_wrong'));
         }
       } else {
-        showCustomSnackBar(response.statusText ?? 'something_went_wrong'.tr);
+        showCustomSnackBar(ReelPresentation.feedback(response.statusText, 'something_went_wrong'));
       }
     }
 
@@ -317,20 +321,23 @@ class ReelsController extends GetxController implements GetxService {
   Future<void> changeReelStatus(int reelId, int status) async {
     Response response = await reelServiceInterface.changeReelStatus(reelId, status);
     if (response.statusCode == 200) {
-      showCustomSnackBar(response.body?['message'] ?? (status == 1 ? 'reel_activated_successfully' : 'reel_deactivated_successfully').tr, isError: false);
+      showCustomSnackBar(ReelPresentation.feedback(
+        response.body?['message'],
+        status == 1 ? 'reel_activated_successfully' : 'reel_deactivated_successfully',
+      ), isError: false);
       getReelsList('1', _type);
     } else {
-      showCustomSnackBar(response.statusText ?? 'something_went_wrong'.tr);
+      showCustomSnackBar(ReelPresentation.feedback(response.statusText, 'something_went_wrong'));
     }
   }
 
   Future<void> deleteReel(int reelId) async {
     Response response = await reelServiceInterface.deleteReel(reelId);
     if (response.statusCode == 200) {
-      showCustomSnackBar(response.body?['message'] ?? 'reel_deleted_successfully'.tr, isError: false);
+      showCustomSnackBar(ReelPresentation.feedback(response.body?['message'], 'reel_deleted_successfully'), isError: false);
       getReelsList('1', _type);
     } else {
-      showCustomSnackBar(response.statusText ?? 'something_went_wrong'.tr);
+      showCustomSnackBar(ReelPresentation.feedback(response.statusText, 'something_went_wrong'));
     }
   }
 }
