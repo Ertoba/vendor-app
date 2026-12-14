@@ -1,3 +1,4 @@
+import 'package:sixam_mart_store/features/subscription/domain/services/business_plan_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/models/response_model.dart';
@@ -39,6 +40,17 @@ class SubscriptionController extends GetxController implements GetxService {
 
   List<Packages>? _packageList;
   List<Packages>? get packageList => _packageList;
+  bool _packageLoadFailed = false;
+  bool get packageLoadFailed => _packageLoadFailed;
+  int _packageLoadRevision = 0;
+
+  void preparePlanPicker() {
+    _packageLoadRevision++;
+    _packageList = null;
+    _packageLoadFailed = false;
+    initializeRenew();
+  }
+
 
 
   bool _showSubscriptionAlertDialog = true;
@@ -209,23 +221,57 @@ class SubscriptionController extends GetxController implements GetxService {
   }
 
   Future<void> getPackageList() async {
-    if(Get.find<AuthController>().packageModel == null || Get.find<AuthController>().packageModel!.packages!.isEmpty) {
-      await Get.find<AuthController>().getPackageList(moduleId: Get.find<ProfileController>().profileModel!.stores![0].module?.id);
-    }
-    _packageList = [];
-    if(Get.find<SplashController>().configModel?.commissionBusinessModel == 1){
-      _packageList!.add(Packages(
-        id: -1,
-        packageName: 'commission_base'.tr,
-        price: Get.find<SplashController>().configModel!.adminCommission,
-        description: "${'vendor_will_pay'.tr} ${Get.find<SplashController>().configModel!.adminCommission}% ${'commission_to'.tr} ${Get.find<SplashController>().configModel!.businessName} ${'from_each_order_You_will_get_access_of_all'.tr}",
-      ));
-    }
-    for (var package in Get.find<AuthController>().packageModel!.packages!) {
-      _packageList!.add(package);
-    }
+    final revision = ++_packageLoadRevision;
+    _packageList = null;
+    _packageLoadFailed = false;
+    update();
 
-    Future.delayed(const Duration(milliseconds: 800), () => update());
+    final profileController = Get.find<ProfileController>();
+    var stores = _profileModel?.stores ?? profileController.profileModel?.stores;
+    var store = stores == null || stores.isEmpty ? null : stores.first;
+    if (store?.module?.id == null) {
+      try {
+        await profileController.getProfile().timeout(const Duration(seconds: 8));
+        final refreshed = profileController.profileModel;
+        stores = refreshed?.stores;
+        // Do not update this picker with a response from an older opening.
+        if (revision != _packageLoadRevision) return;
+        if (stores != null && stores.isNotEmpty &&
+            (store?.id == null || stores.first.id == store?.id)) {
+          store = stores.first;
+          _profileModel = refreshed;
+        }
+      } catch (_) {
+        // The picker shows a retry; a missing module must not load other stores' plans.
+      }
+    }
+    final moduleId = store?.module?.id;
+    final fetched = moduleId == null ? null : await BusinessPlanCatalog.load(
+      // Do not reuse the signup picker cache: it may belong to another module.
+      fetch: () => Get.find<AuthController>().authServiceInterface.getPackageList(moduleId: moduleId),
+    );
+    if (revision != _packageLoadRevision) return;
+    if (fetched == null) {
+      _packageLoadFailed = true;
+    } else {
+      final config = Get.find<SplashController>().configModel;
+      _packageList = [
+        if (config?.commissionBusinessModel == 1)
+          Packages(
+            id: -1,
+            packageName: 'commission_base'.tr,
+            price: config?.adminCommission,
+            description: "${'vendor_will_pay'.tr} ${config?.adminCommission}% ${'commission_to'.tr} ${config?.businessName} ${'from_each_order_You_will_get_access_of_all'.tr}",
+          ),
+        ...fetched,
+      ];
+      final currentId = store?.storeBusinessModel == 'commission'
+          ? -1 : _profileModel?.subscription?.package?.id;
+      final currentIndex = BusinessPlanCatalog.activeIndex(_packageList!, currentId);
+      _activeSubscriptionIndex = currentIndex >= 0 ? currentIndex : 0;
+      _isActivePackage = currentIndex >= 0;
+    }
+    update();
   }
 
   Future<void> getProfile(ProfileModel? proModel) async {
@@ -326,7 +372,7 @@ class SubscriptionController extends GetxController implements GetxService {
     update();
   }
 
-  Future<void> getProductLimit({required int storeId, required int packageId, required Packages package, required Packages activePackage})async {
+  Future<void> getProductLimit({required int storeId, required int packageId, required Packages package, required Packages? activePackage})async {
     _isLoading = true;
     update();
 

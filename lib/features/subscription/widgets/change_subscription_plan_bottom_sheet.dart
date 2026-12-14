@@ -1,5 +1,4 @@
 import 'package:card_swiper/card_swiper.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart';
@@ -25,54 +24,41 @@ class ChangeSubscriptionPlanBottomSheet extends StatefulWidget {
 
 class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPlanBottomSheet> {
 
-  SwiperController swiperController = SwiperController();
-  int activePackageIndex = -1;
-  bool isFirstTime = false;
+  final SwiperController swiperController = SwiperController();
 
   @override
   void initState() {
     super.initState();
-    _fetchPackages();
-  }
-
-  Future<void> _fetchPackages() async {
-    if(Get.find<SubscriptionController>().packageList == null) {
-      isFirstTime = true;
-    }
-    await Get.find<SubscriptionController>().getPackageList().then((value) {
-      if(Get.find<SubscriptionController>().packageList!.isNotEmpty){
-        Future.delayed(Duration(seconds: isFirstTime ? 1 : 0), () {
-          swiperController.move(activePackageIndex);
-        });
-      }
+    Get.find<SubscriptionController>().preparePlanPicker();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetchPackages();
     });
-    Get.find<SubscriptionController>().initializeRenew();
   }
 
+  Future<void> _fetchPackages() => Get.find<SubscriptionController>().getPackageList();
+
+  @override
+  void dispose() {
+    swiperController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return GetBuilder<SubscriptionController>(builder: (subscriptionController) {
 
-      bool businessIsCommission = subscriptionController.profileModel!.stores![0].storeBusinessModel == 'commission';
-      bool businessIsUnsubscribed = subscriptionController.profileModel!.stores![0].storeBusinessModel == 'unsubscribed';
-      bool businessIsNone = subscriptionController.profileModel!.stores![0].storeBusinessModel == 'none';
-      bool isRentalModule = Get.find<AuthController>().getModuleType() == 'rental';
+      final profile = subscriptionController.profileModel;
+      final stores = profile?.stores;
+      final store = stores == null || stores.isEmpty ? null : stores.first;
+      final businessIsUnsubscribed = store?.storeBusinessModel == 'unsubscribed';
+      final businessIsNone = store?.storeBusinessModel == 'none';
+      final isRentalModule = Get.find<AuthController>().getModuleType() == 'rental';
+      final packages = subscriptionController.packageList;
+      final activeId = widget.businessIsCommission ? -1 : profile?.subscription?.package?.id;
+      final int activePackageIndex = activeId == null
+          ? -1 : packages?.indexWhere((plan) => plan.id == activeId) ?? -1;
 
-      if(subscriptionController.packageList != null){
-        for (var element in subscriptionController.packageList!) {
-          if(subscriptionController.profileModel!.subscription != null){
-            if(subscriptionController.profileModel!.subscription!.package!.id == element.id){
-              activePackageIndex = subscriptionController.packageList!.indexOf(element);
-              if (kDebugMode) {
-                print('active package : $activePackageIndex');
-              }
-            }
-          }
-        }
-      }
-
-      return  subscriptionController.packageList != null ? Container(
+      return Container(
         width: double.infinity,
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
@@ -104,19 +90,29 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
           ),
           const SizedBox(height: Dimensions.paddingSizeDefault),
 
-           SizedBox(
-             height: 470,
-             child: subscriptionController.packageList!.isNotEmpty ? Swiper(
-               itemCount: subscriptionController.packageList!.length,
+           Flexible(child: SizedBox(
+             height: packages == null || packages.isEmpty ? 155 : 470,
+             child: packages == null
+               ? Center(child: subscriptionController.packageLoadFailed
+                   ? Column(mainAxisSize: MainAxisSize.min, children: [
+                       Text('something_went_wrong'.tr),
+                       TextButton(onPressed: _fetchPackages, child: Text('try_again'.tr)),
+                     ])
+                   : const CircularProgressIndicator())
+               : packages.isNotEmpty ? Swiper(
+               itemCount: packages.length,
+               index: activePackageIndex >= 0 ? activePackageIndex : 0,
                viewportFraction: 0.60,
                controller: swiperController,
                onIndexChanged: (index) {
-                 subscriptionController.selectSubscriptionCard(index);
-                 subscriptionController.activePackage(activePackageIndex == index);
+                 if (subscriptionController.activeSubscriptionIndex != index) {
+                   subscriptionController.selectSubscriptionCard(index);
+                   subscriptionController.activePackage(activePackageIndex == index);
+                 }
                },
                itemBuilder: (context, index) {
 
-                 Packages package = subscriptionController.packageList![index];
+                 Packages package = packages[index];
                  bool isCommission = package.id == -1;
 
                  return Stack(children: [
@@ -132,14 +128,16 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtremeLarge, vertical: Dimensions.paddingSizeLarge),
                        child: !subscriptionController.isLoading ? CustomButtonWidget(
                          color: subscriptionController.activeSubscriptionIndex == index ? Colors.deepOrangeAccent.withValues(alpha: 0.9) : Colors.cyan.shade700,
-                         buttonText: (subscriptionController.isActivePackage != null && subscriptionController.isActivePackage! && activePackageIndex != -1 && (!isCommission && !widget.businessIsCommission))
+                         buttonText: (subscriptionController.isActivePackage != null && subscriptionController.isActivePackage == true && activePackageIndex != -1 && (!isCommission && !widget.businessIsCommission))
                              ? 'renew'.tr : (isCommission && widget.businessIsCommission) ? 'current_plan'.tr : (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'purchase'.tr : 'shift_this_plan'.tr,
                          radius: Dimensions.radiusDefault,
-                         onPressed: (isCommission && widget.businessIsCommission) ? null : () {
+                         onPressed: (isCommission && widget.businessIsCommission) || store?.id == null ? null : () {
+                           subscriptionController.selectSubscriptionCard(index);
+                           subscriptionController.activePackage(activePackageIndex == index);
 
-                           if(((subscriptionController.isActivePackage! && activePackageIndex != -1) && (businessIsUnsubscribed || businessIsNone))
+                           if(((subscriptionController.isActivePackage == true && activePackageIndex != -1) && (businessIsUnsubscribed || businessIsNone))
                                || (businessIsUnsubscribed && (subscriptionController.profileModel!.subscription == null)
-                                   && (Get.find<SplashController>().configModel!.subscriptionBusinessModel != 0) && (Get.find<AuthController>().packageModel != null && Get.find<AuthController>().packageModel!.packages!.isNotEmpty)) || businessIsNone) {
+                                   && (Get.find<SplashController>().configModel!.subscriptionBusinessModel != 0) && packages.any((plan) => plan.id != -1)) || businessIsNone) {
                              showCustomBottomSheet(
                                child: RenewSubscriptionPlanBottomSheet(
                                  isRenew: true,
@@ -154,14 +152,14 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
                                title: 'are_you_sure'.tr,
                                description: 'you_want_to_migrate_to_commission'.tr,
                                onYesPressed: () {
-                                 subscriptionController.renewBusinessPlan(storeId: subscriptionController.profileModel!.stores![0].id.toString(), isCommission: true);
+                                 subscriptionController.renewBusinessPlan(storeId: store!.id.toString(), isCommission: true);
                                },
                              ), useSafeArea: false);
                            } else {
                              subscriptionController.getProductLimit(
-                               storeId: subscriptionController.profileModel!.stores![0].id!,
+                               storeId: store!.id!,
                                packageId: package.id!,
-                               activePackage: subscriptionController.packageList![businessIsCommission ? subscriptionController.activeSubscriptionIndex : activePackageIndex],
+                               activePackage: activePackageIndex >= 0 ? packages[activePackageIndex] : null,
                                package: package,
                              );
                            }
@@ -173,12 +171,12 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
                  ]);
                },
               ) : Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('no_package_available'.tr)])),
-           ),
+           )),
 
           const SizedBox(height: 40),
 
         ]),
-      ) : const Center(child: CircularProgressIndicator());
+      );
     });
   }
 }

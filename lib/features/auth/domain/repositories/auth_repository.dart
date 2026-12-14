@@ -217,8 +217,10 @@ class AuthRepository implements AuthRepositoryInterface {
   @override
   Future<PackageModel?> getPackageList({int? moduleId}) async {
     PackageModel? packageModel;
-    Response response = await apiClient.getData('${AppConstants.restaurantPackagesUri}?module_id=$moduleId');
-    if(response.statusCode == 200) {
+    final uri = moduleId == null ? AppConstants.restaurantPackagesUri
+        : '${AppConstants.restaurantPackagesUri}?module_id=$moduleId';
+    Response response = await apiClient.getData(uri);
+    if (response.statusCode == 200 && response.body is Map<String, dynamic>) {
       packageModel = PackageModel.fromJson(response.body);
     }
     return packageModel;
