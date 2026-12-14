@@ -166,7 +166,8 @@ class StoreController extends GetxController implements GetxService {
   int _imageIndex = 0;
   int get imageIndex => _imageIndex;
 
-  int? _unitIndex = 0;
+  int? _unitIndex;
+  int _unitLoadRevision = 0;
   int? get unitIndex => _unitIndex;
 
   final List<String> _durations = ['min', 'hours', 'days'];
@@ -649,6 +650,11 @@ class StoreController extends GetxController implements GetxService {
   }
 
   Future<void> getAttributeList(Item? item, {bool resetThumbnail = true, bool resetMedia = true}) async {
+    // This controller is shared across add/edit routes. Clear before the
+    // first await so a new item cannot see the previous item's unit.
+    final int unitLoadRevision = ++_unitLoadRevision;
+    _unitIndex = null;
+    _unitList = null;
     _attributeList = null;
     _discountTypeIndex = 0;
     if(resetThumbnail) {
@@ -691,7 +697,7 @@ class StoreController extends GetxController implements GetxService {
       }
     }
     if(Get.find<SplashController>().configModel!.moduleConfig!.module!.unit!) {
-      await getUnitList(item);
+      await getUnitList(item, revision: unitLoadRevision);
     }
     generateVariantTypes(item);
   }
@@ -1223,11 +1229,11 @@ class StoreController extends GetxController implements GetxService {
     update();
   }
 
-  Future<void> getUnitList(Item? item) async {
+  Future<void> getUnitList(Item? item, {required int revision}) async {
+    if (revision != _unitLoadRevision) return;
     final bool unitOptional = _isTechnicalStore;
-    _unitIndex = unitOptional ? null : 0;
-    _unitList = null;
     final List<UnitModel>? units = await storeServiceInterface.getUnitList();
+    if (revision != _unitLoadRevision) return;
     if (units != null) {
       _unitList = units;
       final int index = storeServiceInterface.setUnitIndex(units, item, unitOptional ? -1 : 0);

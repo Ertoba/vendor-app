@@ -89,6 +89,7 @@ class Item {
   int? ratingCount;
   int? veg;
   String? unitType;
+  int? unitId;
   int? stock;
   List<Translation>? translations;
   List<Tag>? tags;
@@ -161,6 +162,7 @@ class Item {
     this.ratingCount,
     this.veg,
     this.unitType,
+    this.unitId,
     this.stock,
     this.translations,
     this.tags,
@@ -272,6 +274,7 @@ class Item {
     ratingCount = json['rating_count'];
     veg = json['veg'];
     unitType = json['unit_type'];
+    unitId = int.tryParse(json['unit_id']?.toString() ?? '');
     stock = DataParserHelper.parseInt(json['stock']);
     if (json['translations'] != null && json['translations'].isNotEmpty) {
       translations = [];
@@ -446,6 +449,7 @@ class Item {
     data['rating_count'] = ratingCount;
     data['veg'] = veg;
     data['unit_type'] = unitType;
+    data['unit_id'] = unitId;
     data['stock'] = stock;
     if (translations != null) {
       data['translations'] = translations!.map((v) => v.toJson()).toList();

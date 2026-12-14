@@ -225,15 +225,22 @@ class StoreService implements StoreServiceInterface {
 
   @override
   int setUnitIndex(List<UnitModel>? unitList, Item? item, int unitIndex) {
-    int setUnitIndex = unitIndex;
-    for (int index = 0; index < unitList!.length; index++) {
-      if (item != null) {
-        if (unitList[index].unit == item.unitType) {
-          setUnitIndex = index;
-        }
-      }
+    final units = unitList ?? <UnitModel>[];
+    final storedId = item?.unitId;
+    if (storedId != null && storedId > 0) {
+      final index = units.indexWhere((unit) => unit.id == storedId);
+      return index >= 0 ? index : -1;
     }
-    return setUnitIndex;
+    final label = item?.unitType?.trim().toLowerCase();
+    if (label != null && label.isNotEmpty) {
+      final matches = [
+        for (int i = 0; i < units.length; i++)
+          if (units[i].unit?.trim().toLowerCase() == label) i,
+      ];
+      if (matches.length == 1) return matches.single;
+      if (unitIndex < 0) return -1;
+    }
+    return units.isEmpty ? -1 : unitIndex;
   }
 
   @override

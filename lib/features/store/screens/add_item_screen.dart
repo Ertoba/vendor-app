@@ -1,3 +1,4 @@
+import 'package:sixam_mart_store/features/store/domain/services/technical_unit_selection.dart';
 import 'dart:io';
 
 import 'package:dotted_border/dotted_border.dart';
@@ -100,6 +101,8 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
 
   final ValueNotifier<int> selectedSection = ValueNotifier<int>(0);
   int _videoWidgetKey = 0;
+  bool _unitPickedInThisForm = false;
+  int? _pickedUnitId;
 
   @override
   void initState() {
@@ -344,6 +347,37 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
   }
   String get _imageSizeErrorText => 'image_size_exceeds'.trParams({'size' : _maxFileSizeText});
 
+  int? _technicalUnit(StoreController controller) => TechnicalUnitSelection.resolve(
+    isEditing: widget.item != null,
+    changedInForm: _unitPickedInThisForm,
+    chosenUnitId: _pickedUnitId,
+    storedUnitId: widget.item?.unitId,
+    storedUnitName: widget.item?.unitType,
+    units: controller.unitList ?? [],
+  );
+
+  String _unitLabel(StoreController controller) {
+    final units = controller.unitList ?? [];
+    if (isEcommerce) {
+      final id = _technicalUnit(controller);
+      for (final unit in units) {
+        if (id != null && unit.id == id && unit.unit?.isNotEmpty == true) {
+          return unit.unit!.tr;
+        }
+      }
+      final savedLabel = widget.item?.unitType;
+      if (!_unitPickedInThisForm && savedLabel?.isNotEmpty == true) {
+        return savedLabel!.tr;
+      }
+      return 'without_unit'.tr;
+    }
+    final index = controller.unitIndex;
+    if (widget.item != null && index != null && index >= 0 && index < units.length) {
+      return (units[index].unit ?? 'unit').tr;
+    }
+    return 'unit'.tr;
+  }
+
   Widget _buildInvalidImageView() {
     return Positioned.fill(
       child: Container(
@@ -462,8 +496,12 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
     final String? variationError = _validateVariationAndStock(storeController: storeController, discount: discount);
     if (variationError != null) {
       return variationError;
-    } else if (_module!.unit! && storeController.unitIndex == null &&
-        (!isEcommerce || (storeController.unitList == null && widget.item?.unitType?.isNotEmpty == true))) {
+    } else if (_module!.unit! && !isEcommerce && storeController.unitIndex == null) {
+      return 'add_an_unit'.tr;
+    } else if (_module!.unit! && isEcommerce && !_unitPickedInThisForm &&
+        widget.item?.unitType?.trim().isNotEmpty == true &&
+        _technicalUnit(storeController) == null) {
+      // Do not silently clear a stored unit that an older API only named.
       return 'add_an_unit'.tr;
     } else if (maxOrderQuantity < 0) {
       return 'maximum_item_order_quantity_can_not_be_negative'.tr;
@@ -704,10 +742,11 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
 
     final int? unitIndex = storeController.unitIndex;
     final units = storeController.unitList;
-    if (_module!.unit! && unitIndex != null && units != null && unitIndex < units.length) {
-      _item.unitType = units[unitIndex].id.toString();
-    } else if (isEcommerce) {
-      _item.unitType = null;
+    if (isEcommerce) {
+      _item.unitType = _module!.unit! ? _technicalUnit(storeController)?.toString() : null;
+    } else if (_module!.unit! && unitIndex != null && units != null &&
+        unitIndex >= 0 && unitIndex < units.length) {
+      _item.unitType = units[unitIndex].id?.toString();
     }
 
     if (_module.stock!) {
@@ -2118,7 +2157,20 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                 ),
                 child: CustomDropdown(
                   onChange: (int? value, int index) {
-                    storeController.setUnitIndex(value == -1 ? null : value, true);
+                    final units = storeController.unitList;
+                    if (value == -1 && isEcommerce) {
+                      _unitPickedInThisForm = true;
+                      _pickedUnitId = null;
+                      storeController.setUnitIndex(null, true);
+                    } else if (value != null && value >= 0 && units != null && value < units.length) {
+                      final id = units[value].id;
+                      if (id == null || id <= 0) return;
+                      if (isEcommerce) {
+                        _unitPickedInThisForm = true;
+                        _pickedUnitId = id;
+                      }
+                      storeController.setUnitIndex(value, true);
+                    }
                   },
                   dropdownButtonStyle: DropdownButtonStyle(
                     height: 45,
@@ -2139,12 +2191,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                   child: Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: Text(
-                      (isEcommerce || widget.item != null) &&
-                              storeController.unitIndex != null &&
-                              storeController.unitList != null &&
-                              storeController.unitIndex! < storeController.unitList!.length
-                          ? storeController.unitList![storeController.unitIndex!].unit!.tr
-                          : (isEcommerce ? 'without_unit' : 'unit').tr,
+                      _unitLabel(storeController),
                       style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeLarge),
                     ),
                   ),
