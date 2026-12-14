@@ -1,3 +1,4 @@
+import 'package:sixam_mart_store/features/notification/domain/services/vendor_notification_text.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -449,14 +450,16 @@ class NotificationHelper {
   ) async {
     if (!GetPlatform.isIOS) {
       String? title;
-      String? body;
+      String body;
       String? image;
       NotificationBodyModel notificationBody = convertNotification(
         message.data,
       );
 
-      title = message.data['title'];
-      body = message.data['body'];
+      final catalog = await VendorNotificationText.catalogFor(Get.locale?.languageCode);
+      final type = message.data['type']?.toString();
+      title = VendorNotificationText.translate(message.data['title']?.toString(), catalog, type: type);
+      body = VendorNotificationText.translate(message.data['body']?.toString(), catalog, type: type) ?? '';
       image =
           (message.data['image'] != null && message.data['image'].isNotEmpty)
           ? message.data['image'].startsWith('http')
@@ -474,10 +477,10 @@ class NotificationHelper {
             fln,
           );
         } catch (e) {
-          await showBigTextNotification(title, body!, notificationBody, fln);
+          await showBigTextNotification(title, body, notificationBody, fln);
         }
       } else {
-        await showBigTextNotification(title, body!, notificationBody, fln);
+        await showBigTextNotification(title, body, notificationBody, fln);
       }
     }
   }

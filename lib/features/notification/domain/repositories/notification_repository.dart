@@ -1,3 +1,4 @@
+import 'package:sixam_mart_store/features/notification/domain/services/vendor_notification_text.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sixam_mart_store/api/api_client.dart';
@@ -22,13 +23,26 @@ class NotificationRepository implements NotificationRepositoryInterface {
           : payload is Map && payload['data'] is List
               ? List<dynamic>.from(payload['data'] as List)
               : <dynamic>[];
-      notifications.forEach((notify) {
-        NotificationModel notification = NotificationModel.fromJson(notify);
-        notification.title = notify['data']['title'];
-        notification.description = notify['data']['description'].toString();
-        notification.imageFullUrl = notify['image_full_url'];
-        notificationList!.add(notification);
-      });
+      final catalog = await VendorNotificationText.catalogFor(
+        Get.locale?.languageCode ?? sharedPreferences.getString(AppConstants.languageCode),
+      );
+      for (final row in notifications.whereType<Map<String, dynamic>>()) {
+        final notification = NotificationModel.fromJson(row);
+        final Object? rawData = row['data'];
+        final Map? data = rawData is Map ? rawData : null;
+        final type = data?['type']?.toString();
+        final orderId = data?['order_id']?.toString().trim();
+        final hasOrderId = orderId != null && RegExp(r'^[1-9][0-9]*$').hasMatch(orderId);
+        notification.title = VendorNotificationText.translate(
+          data?['title']?.toString() ?? notification.title, catalog,
+          type: type, hasOrderId: hasOrderId,
+        );
+        notification.description = VendorNotificationText.translate(
+          data?['description']?.toString() ?? notification.description, catalog,
+          type: type, hasOrderId: hasOrderId,
+        );
+        notificationList.add(notification);
+      }
     }
     return notificationList;
   }
