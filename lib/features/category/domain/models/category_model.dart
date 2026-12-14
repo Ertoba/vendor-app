@@ -50,8 +50,8 @@ class CategoryModel {
     moduleId = json['module_id'];
     slug = json['slug'];
     featured = json['featured'];
-    productsCount = json['items_count'];
-    childesCount = json['childes_count'];
+    productsCount = _count(json['products_count']) ?? _count(json['items_count']);
+    childesCount = _count(json['childs_count']) ?? _count(json['childes_count']);
     imageFullUrl = json['image_full_url'];
     if (json['translations'] != null) {
       translations = <Translation>[];
@@ -59,6 +59,11 @@ class CategoryModel {
         translations!.add(Translation.fromJson(v));
       });
     }
+  }
+
+  static int? _count(Object? value) {
+    final int? count = value is int ? value : int.tryParse(value?.toString() ?? '');
+    return count != null && count >= 0 ? count : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -76,6 +81,7 @@ class CategoryModel {
     data['slug'] = slug;
     data['featured'] = featured;
     data['products_count'] = productsCount;
+    data['childs_count'] = childesCount;
     data['childes_count'] = childesCount;
     data['image_full_url'] = imageFullUrl;
     if (translations != null) {

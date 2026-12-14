@@ -374,16 +374,19 @@ class _MainCategoryTab extends StatelessWidget {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(categories[index].name?.trim() ?? '', style: robotoMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                  Text(
-                                    (categories[index].childesCount ?? 0) > 0
+                                  if (categories[index].childesCount != null) ...[
+                                    const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                                    Text(
+                                    categories[index].childesCount! > 0
                                         ? '${categories[index].childesCount} ${'sub_category'.tr}'
                                         : 'no_sub_category'.tr,
                                     style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                                  ),
+                                    ),
+                                  ],
                                 ]),
                               ),
-                              const SizedBox(width: Dimensions.paddingSizeSmall),
+                              if (categories[index].productsCount != null) ...[
+                                const SizedBox(width: Dimensions.paddingSizeSmall),
 
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
@@ -392,12 +395,13 @@ class _MainCategoryTab extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
                                 ),
                                 child: Text(
-                                  (categories[index].productsCount ?? 0) > 0
+                                  categories[index].productsCount! > 0
                                       ? '${categories[index].productsCount} ${'items'.tr}'
                                       : 'no_item_available'.tr,
                                   style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
                                 ),
                               ),
+                              ],
 
                             ]),
                           ),
