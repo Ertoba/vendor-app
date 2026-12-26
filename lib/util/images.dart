@@ -195,7 +195,7 @@ class Images {
   static const String previewImage = 'assets/image/preview.svg';
   static const String adsRoundShape = 'assets/image/ads_round_shape.svg';
   static const String adsCurveShape = 'assets/image/ads_curve_shape.svg';
-  static const String languageBg = 'assets/image/language_bg.svg';
+  static const String languageBg = 'assets/image/language_bg.gif';
 
   /// MILI retained assets
   static const String splashScreen = 'assets/image/splash.png';
