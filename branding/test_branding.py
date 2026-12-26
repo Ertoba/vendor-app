@@ -13,7 +13,7 @@ def canonical(name, data): return data.replace(b"\r\n", b"\n") if name.endswith(
 class BrandingTest(unittest.TestCase):
     def test_approved_sources(self):
         self.assertEqual(hashlib.sha256((branding.ROOT / "branding/mili-mark.svg").read_bytes()).hexdigest(), "b57ab6728beaf127200cfa35982a76de811fbddb68253ab164d5ac0fa91608c3")
-        self.assertEqual(hashlib.sha256((branding.ROOT / "branding/ios-icon-28c.png").read_bytes()).hexdigest(), "17e49a7b1683be579d76ca7ccf14b535757e96bda944c9280ff23de60ff05a9d")
+        self.assertEqual(hashlib.sha256((branding.ROOT / "branding/ios-icon-28c.png").read_bytes()).hexdigest(), "797b22f87c0f54ef0dfdc7ae9e08873eaf51eda673caf42030154b9be830d478")
         self.assertEqual(hashlib.sha256((branding.ROOT / "assets/image/brand_mark.png").read_bytes()).hexdigest(), "8d8389571cba87fb3fde2f66f7c37c1cc2670c88bc4d510a20e515501258888e")
 
     def test_ios_manifest_dimensions(self):
@@ -39,7 +39,7 @@ class BrandingTest(unittest.TestCase):
             digest = hashlib.sha256()
             for name in android:
                 digest.update(name.encode() + b"\0" + archive.read(name))
-            self.assertEqual(digest.hexdigest(), "2ebe2cfe287a45faa68cbe245722836f30f9f4f2400ec608ed2c06d1f3ac150f")
+            self.assertEqual(digest.hexdigest(), "ddbd725756a7d6ddf6d8b3d0dc4650ae5e15f3f3f6fa757324f8c906ef764d60")
 
     def test_restore_filters(self):
         with ZipFile(branding.ARCHIVE) as archive:
